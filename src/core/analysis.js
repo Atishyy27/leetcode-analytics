@@ -62,7 +62,9 @@
    * The rating at which your coverage falls through a threshold.
    *
    * Interpolated between the two bands either side, so the answer moves
-   * smoothly as you solve rather than jumping 100 points at a time. Bands with
+   * smoothly as you solve rather than jumping 100 points at a time. A band's
+   * rate belongs to its middle, not its lower edge: that is where the chart
+   * draws the point, and without it the answer came out half a band low. Bands with
    * fewer than minSample problems are skipped: a 1/1 band at 2900 would
    * otherwise read as 100% coverage and push the line off the end.
    *
@@ -74,6 +76,7 @@
     const min = typeof minSample === "number" ? minSample : 8;
     const pts = curve.filter((c) => c.total >= min && c.rate !== null);
     if (pts.length < 2) return null;
+    const half = (curve[1].bucket - curve[0].bucket) / 2;
 
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i];
@@ -81,7 +84,7 @@
       if (a.rate >= f && b.rate < f) {
         const span = a.rate - b.rate;
         const t = span === 0 ? 0 : (a.rate - f) / span;
-        return a.bucket + t * (b.bucket - a.bucket);
+        return a.bucket + half + t * (b.bucket - a.bucket);
       }
     }
     return null;

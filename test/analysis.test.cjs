@@ -42,8 +42,9 @@ t.eq(A.coverageCurve(gapped).map((c) => c.bucket), [1500, 1600, 1700], "an empty
 t.eq(A.coverageCurve(gapped)[1].rate, null, "a band with no problems has a null rate, not a zero");
 
 // --- crossoverRating --------------------------------------------------------
-t.eq(A.crossoverRating(curve, 0.5), 1550, "the 50% crossing is interpolated between the bands either side");
-t.eq(A.crossoverRating(curve, 0.45), 1575, "a different threshold moves the crossing proportionally");
+t.eq(A.crossoverRating(curve, 0.5), 1600, "the 50% crossing is interpolated between the middles of the bands either side");
+t.eq(A.crossoverRating(curve, 0.45), 1625, "a different threshold moves the crossing proportionally");
+t.eq(A.crossoverRating([{ bucket: 1400, total: 20, rate: 0.6 }, { bucket: 1600, total: 20, rate: 0.4 }], 0.5), 1600, "wider bands move by half of their own width");
 t.eq(A.crossoverRating([{ bucket: 1500, total: 10, rate: 0.9 }], 0.5), null, "one band cannot define a crossing");
 t.eq(A.crossoverRating([{ bucket: 1500, total: 10, rate: 0.2 }, { bucket: 1600, total: 10, rate: 0.1 }], 0.5), null,
   "a curve that starts below the threshold never crosses it, and says so with null");
