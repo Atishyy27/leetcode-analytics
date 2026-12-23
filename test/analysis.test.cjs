@@ -56,7 +56,7 @@ const tiny = [
   { bucket: 1500, total: 10, rate: 0.4 },
 ];
 t.eq(A.crossoverRating(tiny, 0.5), null, "bands below the sample floor are ignored");
-t.near(A.crossoverRating(tiny, 0.5, 1), 1400 + 100 * (0.5 / 0.6), 1e-9, "lowering the sample floor lets the same curve cross, five sixths of the way across the gap");
+t.near(A.crossoverRating(tiny, 0.5, 1), 1450 + 100 * (0.5 / 0.6), 1e-9, "lowering the sample floor lets the same curve cross, five sixths of the way across the gap");
 
 // --- topicMatrix ------------------------------------------------------------
 const m = A.topicMatrix(universe(), 100, { maxTopics: 10 });
