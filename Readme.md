@@ -89,7 +89,12 @@ support, and a shape check on every response.
 
 **It caches.** v1 re-downloaded the dataset and re-walked the API on every
 single profile view. v2 syncs once, keeps the result for 12 hours, and after
-that a profile view costs zero requests.
+that your own profile costs two small requests: who is signed in, and your
+latest solves.
+
+**A failed request is never shown as an empty answer.** Every request has a 15
+second clock, and when one fails the panel says what could not be read and
+offers a Retry. It does not claim you have no contest record.
 
 **Public profiles are honest.** v1 fetched tags one problem at a time, up to
 500 round trips, for data identical for every user on earth. It also claimed
@@ -118,7 +123,7 @@ Problem ratings come from
 [zerotrac/leetcode_problem_rating](https://github.com/zerotrac/leetcode_problem_rating),
 which fits a rating to each contest problem from contest results. Only
 problems that appeared in a rated contest have one: about 2,600 of LeetCode's
-~3,700. Everything else is counted and reported separately, never folded in
+4,124 (counted 25 Nov 2026). Everything else is counted and reported separately, never folded in
 silently.
 
 The bundled snapshot date is printed on the panel.
