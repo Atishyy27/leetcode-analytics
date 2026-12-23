@@ -9,7 +9,8 @@
 //   LeetCode's GraphQL endpoint       fetch() to /graphql/ is answered here
 //
 // The scenario comes from the query string:  ?s=ok | ok-stale | signedout |
-// error | neterr | flaky | slow | solve1 | solve2
+// error | neterr | flaky | slow | solve1 | solve2 | contesterr | recenterr |
+// resync-slow | resync-err   (the last two only misbehave after the first sync)
 (function () {
   "use strict";
   const scenario = new URLSearchParams(location.search).get("s") || "ok";
@@ -103,6 +104,8 @@
   });
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let identityCalls = 0;
+  let listCalls = 0;
+  const FIRST_SYNC = 4;
 
   window.fetch = async function (url, init) {
     if (!String(url).includes("graphql")) throw new Error("mock: unexpected fetch " + url);
@@ -120,16 +123,23 @@
       return json({ userStatus: { username: "mockuser", isSignedIn: true } });
     }
     if (op === "problemsetQuestionList") {
+      listCalls += 1;
+      if (listCalls > FIRST_SYNC && scenario === "resync-slow") await wait(700);
+      if (listCalls > FIRST_SYNC && scenario === "resync-err") return json(null, 500);
       return json(listPage(body.variables.skip, body.variables.limit));
     }
     if (op === "recentAcSubmissions") {
+      if (scenario === "recenterr") return json(null, 500);
       const now = Math.floor(Date.now() / 1000);
       const newer = scenario === "solve2" ? [101, 102, 103] : [];
       const seen = [5, 40, 90];
       const list = newer.concat(seen).map((i, k) => ({ id: String(k), title: "Problem " + i, titleSlug: slugOf(i), timestamp: String(now - k * 3600 - 86400 * 30) }));
       return json({ recentAcSubmissionList: list });
     }
-    if (op === "userContestRankingInfo") return json({ userContestRanking: null });
+    if (op === "userContestRankingInfo") {
+      if (scenario === "contesterr") return json(null, 500);
+      return json({ userContestRanking: null });
+    }
     return json({});
   };
 })();

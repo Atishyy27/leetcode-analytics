@@ -36,6 +36,11 @@
 
     LCA.problemset.stop();
 
+    // LeetCode removes its own profile column and our panel with it, but a
+    // panel that had to settle for the page body would follow the reader around.
+    const left = document.getElementById(LCA.profile.PANEL_ID);
+    if (left) left.remove();
+
     try {
       if (r.kind === "profile") await LCA.profile.run(r.username, signal);
       else if (r.kind === "problem") await LCA.problem.run(signal);

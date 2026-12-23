@@ -16,7 +16,16 @@ const cs = manifest.content_scripts[0];
 
 const MIME = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".tsv": "text/plain" };
 
-function page() {
+// How the profile column arrives: there from the start, drawn 800 ms late inside
+// a wide <main> (what a page still loading looks like), or never.
+const COLUMN = '<div class="mock-main lc-lg:max-w-[1000px]"></div>';
+const COLUMNS = {
+  ready: COLUMN,
+  late: `<main class="mock-wide"></main><script>setTimeout(() => { document.querySelector(".mock-wide").innerHTML = ${JSON.stringify(COLUMN)}; }, 800);</script>`,
+  none: "",
+};
+
+function page(column) {
   const scripts = ["/test/e2e/mock.js"].concat(cs.js.map((s) => "/" + s));
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>mock leetcode</title>
@@ -25,7 +34,7 @@ ${cs.css.map((c) => `<link rel="stylesheet" href="/${c}">`).join("\n")}
 .mock-nav{height:48px;background:#fff;border-bottom:1px solid #ddd;padding:12px 16px;box-sizing:border-box}
 .mock-main{max-width:1000px;margin:16px auto;padding:0 12px;box-sizing:border-box}</style></head>
 <body><div class="mock-nav">mock LeetCode</div>
-<div class="mock-main lc-lg:max-w-[1000px]"></div>
+${COLUMNS[column] === undefined ? COLUMNS.ready : COLUMNS[column]}
 ${scripts.map((s) => `<script src="${s}"></script>`).join("\n")}
 </body></html>`;
 }
@@ -34,7 +43,7 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   if (/^\/u\/[^/]+\/?$/.test(url.pathname)) {
     res.writeHead(200, { "content-type": "text/html" });
-    return res.end(page());
+    return res.end(page(url.searchParams.get("col")));
   }
   const file = path.join(ROOT, decodeURIComponent(url.pathname));
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -109,6 +118,7 @@ const VIEWS = [
       check(/Could not check who is signed in/.test(text), `[${t}] a failed lookup says so`);
       check(!/This is not your profile/.test(text), `[${t}] a failed lookup does not say "not your profile"`);
       check((await pg.locator("#lca-panel button", { hasText: "Retry" }).count()) === 1, `[${t}] a Retry button is offered`);
+      check(/Recent accepted, by rating/.test(text), `[${t}] a failed lookup still shows the public solves`);
       const box = await panel(pg).boundingBox();
       check(box.width <= view.width, `[${t}] error panel fits the viewport (${Math.round(box.width)} px)`);
       check(errors.length === 0, `[${t}] error state has no page errors ${errors.join("|")}`);
@@ -145,6 +155,82 @@ const VIEWS = [
       check(/Checking who you are signed in as/.test(await panel(pg).innerText()), `[${t}] a slow lookup shows the spinner and what it waits for`);
       await pg.locator("#lca-panel .lca-tab").first().waitFor({ timeout: 25000 });
       check(true, `[${t}] a slow lookup still ends in the panel`);
+      await ctx.close();
+    }
+
+    // --- somebody else's profile while the lookup fails: their solves still show ---
+    {
+      const { ctx, pg } = await open(view, "error", "someoneelse");
+      await pg.locator("#lca-panel .lca-error").waitFor({ timeout: 20000 });
+      check(/Recent accepted, by rating/.test(await panel(pg).innerText()), `[${t}] another person's solves survive a failed lookup`);
+      await ctx.close();
+    }
+
+    // --- one failed contest read is not "no contest record", and is not remembered ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: view.width, height: view.height } });
+      const pg = await ctx.newPage();
+      const contestTab = pg.locator("#lca-panel .lca-tab", { hasText: "Contest" });
+      await pg.goto(`${base}/u/mockuser/?s=contesterr`);
+      await contestTab.click({ timeout: 25000 });
+      const said = await panel(pg).innerText();
+      check(/Could not read the contest record/.test(said), `[${t}] a failed contest read says so`);
+      check(!/No contest record on this profile/.test(said), `[${t}] a failed contest read does not claim there is no record`);
+      await pg.goto(`${base}/u/mockuser/?s=ok`);
+      await contestTab.click({ timeout: 25000 });
+      const asked = await pg.evaluate(() => window.__calls.filter((c) => c === "userContestRankingInfo").length);
+      check(asked === 1, `[${t}] the next visit asks again instead of trusting the failure (${asked})`);
+      check(/No contest record on this profile/.test(await panel(pg).innerText()), `[${t}] a real empty answer still says there is no record`);
+      await ctx.close();
+    }
+
+    // --- recent solves could not be read: the numbers admit it ---
+    {
+      const { ctx, pg } = await open(view, "recenterr");
+      await pg.locator("#lca-panel .lca-tab").first().waitFor({ timeout: 25000 });
+      check(/recent submissions could not be read just now/.test(await panel(pg).innerText()), `[${t}] the overview says newer solves are not counted`);
+      await pg.locator("#lca-panel .lca-tab", { hasText: "Recent" }).click();
+      check(/Could not read the recent submissions/.test(await panel(pg).innerText()), `[${t}] the Recent tab says the read failed`);
+      await ctx.close();
+    }
+
+    // --- Re-sync now shows its progress ---
+    {
+      const { ctx, pg } = await open(view, "resync-slow");
+      await pg.locator("#lca-panel .lca-tab", { hasText: "Data" }).click({ timeout: 25000 });
+      await pg.locator("#lca-panel button", { hasText: "Re-sync now" }).click();
+      const seen = await pg
+        .locator("#lca-panel .lca-status-text", { hasText: "Reading your problem list" })
+        .waitFor({ timeout: 5000 })
+        .then(() => true, () => false);
+      check(seen, `[${t}] a re-sync shows what it is doing instead of an empty panel`);
+      check(await pg.locator("#lca-panel .lca-spinner").isVisible(), `[${t}] and a spinner`);
+      await shot(panel(pg), `resync-${t}`);
+      await pg.locator("#lca-panel .lca-tab").first().waitFor({ timeout: 25000 });
+      check((await pg.locator("#lca-panel .lca-spinner").count()) === 0, `[${t}] the spinner goes away when the re-sync is done`);
+      await ctx.close();
+    }
+
+    // --- a re-sync that fails says so, and Retry brings the panel back ---
+    {
+      const { ctx, pg } = await open(view, "resync-err");
+      await pg.locator("#lca-panel .lca-tab", { hasText: "Data" }).click({ timeout: 25000 });
+      await pg.locator("#lca-panel button", { hasText: "Re-sync now" }).click();
+      const failedLine = pg.locator("#lca-panel .lca-error");
+      const shown = await failedLine.waitFor({ timeout: 20000 }).then(() => true, () => false);
+      check(shown && /500/.test(await failedLine.innerText()), `[${t}] a failed re-sync shows the reason`);
+      await pg.locator("#lca-panel button", { hasText: "Retry" }).click();
+      await pg.locator("#lca-panel .lca-tab").first().waitFor({ timeout: 25000 });
+      check(/100/.test(await pg.locator("#lca-panel .lca-stat").first().innerText()), `[${t}] Retry brings back the last good numbers`);
+      await ctx.close();
+    }
+
+    // --- the profile column is drawn after the extension starts ---
+    {
+      const { ctx, pg } = await open(view, "ok&col=late");
+      await pg.locator("#lca-panel .lca-tab").first().waitFor({ timeout: 25000 });
+      const home = await pg.evaluate(() => document.getElementById("lca-panel").parentElement.className || document.getElementById("lca-panel").parentElement.tagName);
+      check(/mock-main/.test(home), `[${t}] the panel waits for the profile column (${home})`);
       await ctx.close();
     }
 
@@ -193,6 +279,25 @@ const VIEWS = [
       await shot(panel(pg), `new-solves-${t}`);
       await ctx.close();
     }
+  }
+
+  // --- a page with no usable column at all, and leaving it ---
+  {
+    const { ctx, pg } = await open(VIEWS[0], "ok&col=none");
+    await pg.locator("#lca-panel .lca-tab").first().waitFor({ timeout: 25000 });
+    check(await pg.evaluate(() => document.getElementById("lca-panel").parentElement === document.body), "with no column the panel still shows, at the end of the page");
+    await pg.evaluate(() => history.pushState({}, "", "/problemset/"));
+    await pg.waitForTimeout(500);
+    check((await panel(pg).count()) === 0, "the panel does not follow you to the next page");
+    await ctx.close();
+  }
+  {
+    const { ctx, pg } = await open(VIEWS[0], "ok&col=none");
+    await pg.waitForTimeout(500);
+    await pg.evaluate(() => history.pushState({}, "", "/problemset/"));
+    await pg.waitForTimeout(7000);
+    check((await panel(pg).count()) === 0, "leaving before the panel is placed leaves nothing behind");
+    await ctx.close();
   }
 
   await browser.close();

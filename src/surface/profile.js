@@ -4,8 +4,9 @@
  *
  * The shape of the work is: fetch the problem list once and cache it, join it
  * to the shipped rating table, then compute locally. After the first sync a
- * profile view costs zero requests, which is the difference between an
- * extension you leave installed and one you uninstall after a week.
+ * view of your own profile costs two small requests (who is signed in, your
+ * latest solves), which is the difference between an extension you leave
+ * installed and one you uninstall after a week.
  */
 (function (root) {
   "use strict";
@@ -15,6 +16,9 @@
   const UNIVERSE_TTL = 12 * 60 * 60 * 1000;
   const RECENT_TTL = 30 * 60 * 1000;
   const CONTEST_TTL = 6 * 60 * 60 * 1000;
+  // Your level moves over weeks. With the list's 12 hours, the chip on a
+  // problem page lost "above your level" the day after a profile visit.
+  const LEVEL_TTL = 30 * 24 * 60 * 60 * 1000;
   const PANEL_ID = "lca-panel";
 
   /**
@@ -24,7 +28,13 @@
    * generated Tailwind and changes between builds. The first one that finds a
    * node wins, and which one won is logged, so when a future build breaks
    * strategy 1 the console says "attached via strategy 3" instead of nothing.
+   *
+   * The last two match almost any page, so ANCHOR_HOLDS keeps them back for a
+   * few seconds. Otherwise they win before the profile has been drawn, and
+   * the panel ends up under the footer.
    */
+  const ANCHOR_HOLDS = [0, 0, 3000, 6000];
+
   function anchors() {
     return [
       // 1. The main column on the profile, found by its own width class.
@@ -64,10 +74,11 @@
   }
 
   function skeleton() {
+    const spinner = el("span", { class: "lca-spinner" });
     const statusText = el("span", { class: "lca-status-text", text: "Starting up" });
     const bar = el("div", { class: "lca-progress-fill" });
     const progress = el("div", { class: "lca-progress" }, [bar]);
-    const status = el("div", { class: "lca-status" }, [el("span", { class: "lca-spinner" }), statusText, progress]);
+    const status = el("div", { class: "lca-status" }, [spinner, statusText, progress]);
     const body = el("div", { class: "lca-body" });
 
     const panel = el("section", { class: "lca-panel", id: PANEL_ID }, [
@@ -79,9 +90,22 @@
       body,
     ]);
 
+    // done() takes the status line away. A re-sync and a late error both need
+    // it back, or the panel sits empty and says nothing.
+    function showStatus() {
+      if (!status.parentNode) panel.insertBefore(status, body);
+    }
+
     return {
       panel: panel,
       body: body,
+      begin: () => {
+        status.textContent = "";
+        for (const part of [spinner, statusText, progress]) status.appendChild(part);
+        progress.classList.remove("is-on");
+        bar.style.width = "0%";
+        showStatus();
+      },
       say: (msg) => {
         statusText.textContent = msg;
       },
@@ -93,20 +117,23 @@
       fail: (msg, onRetry) => {
         status.textContent = "";
         status.appendChild(el("p", { class: "lca-error", text: msg }));
-        if (onRetry) {
-          const btn = el("button", {
-            class: "lca-btn",
-            type: "button",
-            text: "Retry",
-            onclick: () => {
-              btn.disabled = true;
-              onRetry();
-            },
-          });
-          status.appendChild(btn);
-        }
+        status.appendChild(retryButton(onRetry));
+        showStatus();
       },
     };
+  }
+
+  function retryButton(onRetry) {
+    const btn = el("button", {
+      class: "lca-btn",
+      type: "button",
+      text: "Retry",
+      onclick: () => {
+        btn.disabled = true;
+        onRetry();
+      },
+    });
+    return btn;
   }
 
   async function cachedUniverse(me, ui, signal, force) {
@@ -130,12 +157,16 @@
   }
 
   function overviewTab(ctx) {
-    const { joined, curve, crossover, summary, slots, table, universeAt, recentAdded, maybeMore } = ctx;
+    const { joined, curve, crossover, summary, slots, table, universeAt, recentAdded, maybeMore, recentError } = ctx;
     const stale = LCA.freshen.staleLine(table.snapshot, Date.now());
-    const newer = recentAdded
-      ? ` ${fmt(recentAdded)} newer solve${recentAdded === 1 ? "" : "s"} came from your recent submissions.` +
-        (maybeMore ? " There may be more than the twenty LeetCode returns: use Re-sync now on the Data tab." : "")
-      : "";
+    let newer = "";
+    if (recentError) {
+      newer = " Your recent submissions could not be read just now, so solves since then are not counted.";
+    } else if (recentAdded) {
+      newer =
+        ` ${fmt(recentAdded)} newer solve${recentAdded === 1 ? "" : "s"} came from your recent submissions.` +
+        (maybeMore ? " There may be more than the twenty LeetCode returns: use Re-sync now on the Data tab." : "");
+    }
 
     const tiles = el("div", { class: "lca-stats" }, [
       stat("rated solves", fmt(joined.ratedSolved), `of ${fmt(joined.ratedTotal)} rated problems`),
@@ -251,6 +282,9 @@
 
   function recentTab(ctx) {
     const { recent, summary } = ctx;
+    if (ctx.recentError) {
+      return card("Recent solves", null, el("p", { class: "lca-note", text: `Could not read the recent submissions (${ctx.recentError}). Reload the page to try again.` }));
+    }
     if (!recent || recent.items.length === 0) {
       return card("Recent solves", null, el("p", { class: "lca-note", text: "LeetCode returned no recent accepted submissions for this profile." }));
     }
@@ -289,6 +323,9 @@
 
   function contestTab(ctx) {
     const { contest, summary, crossover } = ctx;
+    if (ctx.contestError) {
+      return card("Contest", null, el("p", { class: "lca-note", text: `Could not read the contest record (${ctx.contestError}). Reload the page to try again.` }));
+    }
     if (!contest) {
       return card("Contest", null, el("p", { class: "lca-note", text: "No contest record on this profile." }));
     }
@@ -368,16 +405,30 @@
     return Math.round(hrs / 24) + " days ago";
   }
 
-  /** Someone else's profile: say plainly how little is knowable. */
-  function foreignView(ctx) {
-    const why = ctx.signedOut
-      ? `You are not signed in to LeetCode. Sign in to see your own coverage, topics and what to solve next. Without that, LeetCode only returns an account's twenty most recent accepted submissions. What follows is those solves, rated.`
-      : `This is not your profile. LeetCode will only return another account's twenty most recent accepted submissions, so coverage, topics and recommendations are not computable here. What follows is those solves, rated.`;
-    return el("div", {}, [
-      el("p", { class: "lca-note" }, [why]),
-      recentTab(ctx),
-      ctx.contest ? contestTab(ctx) : null,
-    ]);
+  /**
+   * Someone else's profile, or one we cannot tell apart from it: say plainly
+   * how little is knowable, and still show what LeetCode gives to anyone.
+   */
+  function publicView(ctx, onRetry) {
+    let head;
+    if (ctx.who.state === "error") {
+      head = el("div", { class: "lca-status" }, [
+        el("p", {
+          class: "lca-error",
+          text: `Could not check who is signed in to LeetCode (${ctx.who.message}). If this is your profile, your coverage, topics and what to solve next are missing until that works.`,
+        }),
+        retryButton(onRetry),
+      ]);
+    } else if (ctx.who.state === "signedOut") {
+      head = el("p", { class: "lca-note" }, [
+        "You are not signed in to LeetCode. Sign in to see your own coverage, topics and what to solve next. Without that, LeetCode only returns an account's twenty most recent accepted submissions. What follows is those solves, rated.",
+      ]);
+    } else {
+      head = el("p", { class: "lca-note" }, [
+        "This is not your profile. LeetCode will only return another account's twenty most recent accepted submissions, so coverage, topics and recommendations are not computable here. What follows is those solves, rated.",
+      ]);
+    }
+    return el("div", {}, [head, recentTab(ctx), ctx.contest || ctx.contestError ? contestTab(ctx) : null]);
   }
 
   async function run(username, signal) {
@@ -387,7 +438,10 @@
     const settings = await LCA.store.getSettings();
     if (!settings.onProfile) return;
 
-    const found = await waitForAnchor(anchors(), 12000);
+    const found = await waitForAnchor(anchors(), 12000, { holds: ANCHOR_HOLDS, signal: signal });
+    // The reader may have left while we waited; a panel drawn now would sit on
+    // somebody else's page with a spinner that never ends.
+    if (signal && signal.aborted) return;
     if (!found) {
       console.warn("[LCA] no anchor on this profile page, nothing rendered");
       return;
@@ -398,32 +452,40 @@
     LCA.theme.bind(ui.panel);
     found.node.appendChild(ui.panel);
 
+    const retry = () => run(username, signal);
+
     async function build(force) {
       ui.body.textContent = "";
+      ui.begin();
       try {
         ui.say("Loading the rating table");
         const table = await LCA.data.load();
 
         ui.say("Checking who you are signed in as");
         const who = await LCA.gql.whoAmI(signal);
-        if (who.state === "error") {
-          ui.fail(`Could not check who is signed in to LeetCode (${who.message}). Your coverage is not shown until that works.`, () => run(username, signal));
-          return;
-        }
         const me = who.state === "user" ? who.username : null;
         const own = !!me && me.toLowerCase() === username.toLowerCase();
 
         // On your own profile the recent list is also what keeps the cached
         // problem list current, so it is read every time (one request).
-        const recentRaw = own
-          ? await LCA.gql.fetchRecent(username, 20, signal)
-          : await withCache("recent:" + username, RECENT_TTL, () => LCA.gql.fetchRecent(username, 20, signal), force);
-        const recent = LCA.join.fromRecent(recentRaw || [], table.bySlug);
-        const contest = await withCache("contest:" + username, CONTEST_TTL, () => LCA.gql.fetchContest(username, signal), force);
+        ui.say("Reading recent submissions");
+        const readRecent = () => LCA.gql.fetchRecent(username, 20, signal);
+        const [gotRecent, gotContest] = await Promise.all([
+          settle(own ? readRecent() : withCache("recent:" + username, RECENT_TTL, readRecent, force)),
+          settle(withCache("contest:" + username, CONTEST_TTL, () => LCA.gql.fetchContest(username, signal), force)),
+        ]);
+        const recentRaw = gotRecent.value || [];
+        const recent = LCA.join.fromRecent(recentRaw, table.bySlug);
+        const contest = gotContest.value;
 
         if (!own) {
           ui.done();
-          ui.body.appendChild(foreignView({ recent: recent, contest: contest, summary: null, crossover: null, table: table, signedOut: who.state === "signedOut" }));
+          ui.body.appendChild(
+            publicView(
+              { who: who, recent: recent, recentError: gotRecent.error, contest: contest, contestError: gotContest.error, summary: null, crossover: null, table: table },
+              retry
+            )
+          );
           return;
         }
 
@@ -444,7 +506,7 @@
         // no reason to sync the whole problem list, so without this it can
         // only say "1711" and not "1711, above where you are".
         if (Number.isFinite(crossover)) {
-          await LCA.store.set("level", Math.round(crossover), UNIVERSE_TTL);
+          await LCA.store.set("level", Math.round(crossover), LEVEL_TTL);
         }
 
         const ctx = {
@@ -458,7 +520,9 @@
           matrix: matrix,
           slots: slots,
           recent: recent,
+          recentError: gotRecent.error,
           contest: contest,
+          contestError: gotContest.error,
           table: table,
           universeAt: uni.at,
           recentAdded: layered.added,
@@ -480,11 +544,25 @@
       } catch (err) {
         if (err && err.name === "AbortError") return;
         console.error("[LCA]", err);
-        ui.fail(err.message || String(err));
+        ui.fail(err.message || String(err), retry);
       }
     }
 
     await build(false);
+  }
+
+  /**
+   * A failed read and an empty one are different answers, and only the empty
+   * one may be cached. One bad reply used to say "No contest record on this
+   * profile" for the next six hours.
+   */
+  async function settle(promise) {
+    try {
+      return { value: await promise, error: null };
+    } catch (err) {
+      if (err && err.name === "AbortError") throw err;
+      return { value: null, error: (err && err.message) || "the request failed" };
+    }
   }
 
   async function withCache(key, ttl, fn, force) {
