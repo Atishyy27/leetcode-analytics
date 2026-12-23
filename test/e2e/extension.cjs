@@ -26,7 +26,7 @@ const rated = fs
   .slice(0, 300)
   .map((f) => ({ slug: f[0], rating: f[1], title: f[5] || f[0] }));
 const ONE = rated[10];
-const TWO = rated[11];
+const TWO = rated.slice(11).find((p) => p.rating !== ONE.rating);
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>stand-in</title></head><body>
 <nav><a id="me" href="/u/mockuser/">me</a> <a id="other" href="/u/someoneelse/">other</a>

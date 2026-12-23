@@ -441,6 +441,7 @@
     return el("div", {}, [head, recentTab(ctx), ctx.contest || ctx.contestError ? contestTab(ctx) : null]);
   }
 
+  /** Resolves true once a panel was put on the page. */
   async function run(username, signal) {
     const existing = document.getElementById(PANEL_ID);
     if (existing) existing.remove();
@@ -573,6 +574,7 @@
     }
 
     await build(false);
+    return true;
   }
 
   /**

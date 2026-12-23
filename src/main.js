@@ -49,9 +49,12 @@
     if (left) left.remove();
 
     try {
-      if (r.kind === "profile") await LCA.profile.run(r.username, signal);
-      else if (r.kind === "problem") await LCA.problem.run(signal);
+      let placed = false;
+      if (r.kind === "profile") placed = await LCA.profile.run(r.username, signal);
+      else if (r.kind === "problem") placed = await LCA.problem.run(signal);
       else if (r.kind === "problemset") await LCA.problemset.run(signal);
+      // Also when a redraw took it away while it was still loading.
+      if (placed && !signal.aborted) seen = true;
     } catch (err) {
       if (err && err.name !== "AbortError") console.error("[LCA] route failed:", err);
     }

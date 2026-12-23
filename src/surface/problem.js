@@ -59,6 +59,7 @@
     ];
   }
 
+  /** Resolves true once a chip was put on the page. */
   async function run(signal) {
     const settings = await LCA.store.getSettings();
     if (!settings.onProblem) return;
@@ -112,6 +113,7 @@
     const host = found.node;
     if (host.parentElement) host.parentElement.insertBefore(chip, host.nextSibling);
     else host.appendChild(chip);
+    return true;
   }
 
   LCA.problem = { run: run, CHIP_ID: CHIP_ID, slugFromPath: slugFromPath, prettyContest: prettyContest, relativeNote: relativeNote };
