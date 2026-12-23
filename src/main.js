@@ -1,14 +1,14 @@
 /**
  * Entry point and single-page-app routing.
  *
- * v1 watched the entire document with a MutationObserver purely to notice
- * that location.href had changed, then started a fresh 500ms polling interval
- * on every change without stopping the last one. On LeetCode, where the DOM
- * mutates constantly, that is a callback on nearly every frame and a growing
- * pile of intervals.
+ * LeetCode changes pages without reloading. This used to listen for that by
+ * wrapping history.pushState, which cannot work from here: Chrome runs a
+ * content script in a world of its own, so the page goes on calling its own
+ * pushState and the wrapper is never reached. Only Back and Forward were
+ * noticed. A problem opened from the list had no rating until a reload.
  *
- * Here: history.pushState and replaceState are wrapped, popstate is listened
- * to, and that is the whole navigation signal. Each route change aborts the
+ * So one timer reads the address twice a second. That is the whole navigation
+ * signal, and there is only ever one of it. Each route change aborts the
  * previous one through an AbortController, so an in-flight sync for the page
  * you just left stops making requests instead of finishing and painting into
  * a page that is gone.
@@ -17,19 +17,26 @@
   "use strict";
   const LCA = (root.LCA = root.LCA || {});
 
+  const LOOK_EVERY_MS = 500;
+  const MAX_REDRAWS = 3;
+
   let controller = null;
   let lastKey = null;
+  let seen = false;
+  let redraws = 0;
 
   function keyOf(r) {
     return r.kind + ":" + (r.username || r.slug || "");
   }
 
-  async function dispatch() {
-    const r = LCA.route.parse(location.pathname);
-    const key = keyOf(r);
-    if (key === lastKey) return;
-    lastKey = key;
+  /** What this page carries once its run is finished, if it carries anything. */
+  function ours(kind) {
+    if (kind === "profile") return document.getElementById(LCA.profile.PANEL_ID);
+    if (kind === "problem") return document.getElementById(LCA.problem.CHIP_ID);
+    return null;
+  }
 
+  async function open(r) {
     if (controller) controller.abort();
     controller = new AbortController();
     const signal = controller.signal;
@@ -50,19 +57,30 @@
     }
   }
 
-  function hookHistory() {
-    for (const name of ["pushState", "replaceState"]) {
-      const original = history[name];
-      history[name] = function () {
-        const out = original.apply(this, arguments);
-        // Let the framework finish its render before we look at the DOM.
-        setTimeout(dispatch, 0);
-        return out;
-      };
+  function look() {
+    const r = LCA.route.parse(location.pathname);
+    const key = keyOf(r);
+    if (key !== lastKey) {
+      lastKey = key;
+      seen = false;
+      redraws = 0;
+      open(r);
+      return;
     }
-    window.addEventListener("popstate", () => setTimeout(dispatch, 0));
+    if (ours(r.kind)) {
+      seen = true;
+      return;
+    }
+    // It was here and now it is not: LeetCode redrew that part of the page and
+    // took it along. Put it back, but a few times at most, never in a loop.
+    if (seen && redraws < MAX_REDRAWS) {
+      seen = false;
+      redraws += 1;
+      open(r);
+    }
   }
 
-  hookHistory();
-  dispatch();
+  window.addEventListener("popstate", () => setTimeout(look, 0));
+  setInterval(look, LOOK_EVERY_MS);
+  look();
 })(typeof globalThis !== "undefined" ? globalThis : self);

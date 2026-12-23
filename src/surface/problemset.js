@@ -2,10 +2,11 @@
  * Ratings in the problem list.
  *
  * The list is virtualised: rows are created and destroyed as you scroll, and
- * a row annotated once comes back unannotated. So this watches for new rows
- * instead of running once, marks what it has done with a data attribute, and
- * batches work into an animation frame so a fast scroll does not turn into
- * hundreds of layout passes.
+ * a row annotated once comes back unannotated, or comes back holding another
+ * problem. So this watches for new rows instead of running once, remembers on
+ * each link which problem it was annotated for, and batches work into an
+ * animation frame so a fast scroll does not turn into hundreds of layout
+ * passes.
  *
  * The observer disconnects itself when the route leaves the problem set,
  * which matters because an observer left running on a single-page app is a
@@ -30,13 +31,16 @@
 
   function annotate(table) {
     queued = false;
-    const links = document.querySelectorAll('a[href^="/problems/"]:not([data-lca-rated])');
+    const links = document.querySelectorAll('a[href^="/problems/"]');
     for (const a of links) {
-      a.dataset[MARK] = "1";
-
       const m = a.getAttribute("href").match(/^\/problems\/([^/?#]+)/);
-      if (!m) continue;
-      const info = table.bySlug.get(m[1].toLowerCase());
+      const slug = m ? m[1].toLowerCase() : "";
+      if (a.dataset[MARK] === slug) continue;
+      a.dataset[MARK] = slug;
+
+      const old = a.querySelector(".lca-inline-rating");
+      if (old) old.remove();
+      const info = table.bySlug.get(slug);
       if (!info) continue;
 
       // Only annotate links that look like a list row: a bare icon link to

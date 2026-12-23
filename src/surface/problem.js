@@ -72,7 +72,7 @@
     const table = await LCA.data.load();
     const info = table.bySlug.get(slug);
 
-    const found = await waitForAnchor(anchors(), 10000);
+    const found = await waitForAnchor(anchors(), 10000, { signal: signal });
     if (!found) return;
     if (signal && signal.aborted) return;
 
@@ -92,7 +92,7 @@
 
     if (!info) {
       chip.appendChild(el("span", { class: "lca-chip-dim", text: "no contest rating" }));
-      const stale = LCA.freshen.staleLine(table.snapshot, Date.now());
+      const stale = LCA.freshen.staleLine(table.snapshot, Date.now(), table.note);
       chip.title = "This problem never appeared in a rated contest, or is newer than the ratings snapshot." + (stale ? " " + stale : "");
     } else {
       chip.appendChild(el("strong", { class: "lca-chip-rating", text: String(info.rating) }));
@@ -105,7 +105,7 @@
         chip.appendChild(el("span", { class: "lca-chip-sep", text: "·" }));
         chip.appendChild(el("span", { class: "lca-chip-dim", text: note }));
       }
-      const stale = LCA.freshen.staleLine(table.snapshot, Date.now());
+      const stale = LCA.freshen.staleLine(table.snapshot, Date.now(), table.note);
       chip.title = `Community rating ${info.rating}, from the ${prettyContest(info.contest)} ${info.index} slot. Snapshot ${table.snapshot}.` + (stale ? " " + stale : "");
     }
 
@@ -114,5 +114,5 @@
     else host.appendChild(chip);
   }
 
-  LCA.problem = { run: run, slugFromPath: slugFromPath, prettyContest: prettyContest, relativeNote: relativeNote };
+  LCA.problem = { run: run, CHIP_ID: CHIP_ID, slugFromPath: slugFromPath, prettyContest: prettyContest, relativeNote: relativeNote };
 })(typeof globalThis !== "undefined" ? globalThis : self);

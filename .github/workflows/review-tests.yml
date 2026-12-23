@@ -25,12 +25,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the old version below is read from history
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: node test/e2e/run.cjs shots
+      - name: The real extension, moving around the site
+        run: node test/e2e/extension.cjs
+      # A browser check that also passes on the old code proves nothing. a59c424
+      # is 2.0.1, which only noticed Back and Forward.
+      - name: The same run on 2.0.1 must fail
+        run: |
+          mkdir -p "$RUNNER_TEMP/before"
+          git archive a59c424 | tar -x -C "$RUNNER_TEMP/before"
+          if node test/e2e/extension.cjs "$RUNNER_TEMP/before" > before.log 2>&1; then
+            cat before.log; echo "it passed on the old code"; exit 1
+          fi
+          cat before.log
+          grep -q "PASS  a fresh load of your profile shows your numbers" before.log
+          grep -q "FAIL  a problem opened by a click shows its rating without a reload" before.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
