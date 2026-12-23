@@ -16,6 +16,9 @@ const cases = [
   ["/discuss/", { kind: "none" }, "neither is discuss"],
   ["/submissions/", { kind: "none" }, "neither is submissions"],
   ["/accounts/login/", { kind: "none" }, "neither is the login page"],
+  ["/terms/", { kind: "none" }, "the terms page is not a username"],
+  ["/support/", { kind: "none" }, "neither is support"],
+  ["/u/support/", { kind: "profile", username: "support" }, "but a user called support still has a profile"],
   ["", { kind: "none" }, "an empty path does not throw"],
 ];
 

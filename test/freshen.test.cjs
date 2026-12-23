@@ -46,6 +46,24 @@ T.eq(r.added, 20, "20 new solves are all added");
 T.eq(r.maybeMore, true, "a full window flags that there may be more");
 T.eq(r.rows.filter((p) => p.solved).length, 20, "the 10 older ones stay unsolved");
 
+// the honest version of that: 20 slots, all solved after the list was read
+const readAt = 1700000000000;
+const at = (n, sec) => Array.from({ length: n }, (_, i) => ({ slug: "p" + i, solvedAt: 1700000000 + sec }));
+T.eq(F.applyRecent(many, at(20, 60), readAt).maybeMore, true, "20 solves since the list was read may hide a 21st");
+const oneOld = at(20, 60);
+oneOld[19].solvedAt = 1700000000 - 60;
+T.eq(F.applyRecent(many, oneOld, readAt).maybeMore, false, "one older solve in the 20 means nothing is missing");
+const resolved = many.map((p, i) => Object.assign({}, p, { solved: i === 0 }));
+r = F.applyRecent(resolved, at(20, 60), readAt);
+T.eq([r.added, r.maybeMore], [19, true], "a problem solved again does not hide the gap");
+T.eq(F.applyRecent(many, at(19, 60), readAt).maybeMore, false, "19 solves cannot hide any");
+
+// the stale line does not ask for a switch that is already on
+const old = Date.parse("2026-12-23T00:00:00Z");
+T.ok(/turn on weekly refresh/.test(F.staleLine("2026-11-25", old)), "refresh off: the line says how to turn it on");
+const tried = F.staleLine("2026-11-25", old, "the permission is not granted");
+T.ok(/is on but did not work \(the permission is not granted\)/.test(tried) && !/turn on/.test(tried), "refresh on but failing: the line says why instead");
+
 // survives the cache round trip the profile uses
 const back = pack.unpack(pack.pack(rows, { me: "x" }));
 T.eq(F.applyRecent(back, [{ slug: "c" }]).added, 1, "works on rows that came out of the cache format");

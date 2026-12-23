@@ -19,15 +19,24 @@
   let cached = null;
   let inflight = null;
 
+  // Longer than the worker's own limit on a refresh, so it can fall back to
+  // the shipped table before we stop waiting for it.
+  const ANSWER_MS = 15000;
+
   function ask(message) {
     return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve({ ok: false, error: "the extension did not answer" }), ANSWER_MS);
+      const done = (res) => {
+        clearTimeout(timer);
+        resolve(res);
+      };
       try {
         chrome.runtime.sendMessage(message, (res) => {
-          if (chrome.runtime.lastError) return resolve({ ok: false, error: chrome.runtime.lastError.message });
-          resolve(res || { ok: false, error: "no response" });
+          if (chrome.runtime.lastError) return done({ ok: false, error: chrome.runtime.lastError.message });
+          done(res || { ok: false, error: "no response" });
         });
       } catch (err) {
-        resolve({ ok: false, error: String(err && err.message) });
+        done({ ok: false, error: String(err && err.message) });
       }
     });
   }
@@ -45,6 +54,7 @@
         }
         const parsed = LCA.ratings.parseTable(res.text);
         parsed.source = res.source || "bundled";
+        parsed.note = res.note || null;
         parsed.fetchedAt = res.fetchedAt || null;
         cached = parsed;
         return parsed;

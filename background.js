@@ -19,6 +19,7 @@
 const UPSTREAM = "https://raw.githubusercontent.com/zerotrac/leetcode_problem_rating/main/ratings.txt";
 const LIVE_KEY = "lca2:ratings:live";
 const LIVE_TTL = 7 * 24 * 60 * 60 * 1000;
+const LIVE_LIMIT_MS = 10000;
 
 let bundled = null;
 
@@ -92,11 +93,11 @@ async function ratingsText(wantLive) {
   if (cached && cached.v) return { text: cached.v, source: "live", fetchedAt: cached.at };
 
   if (!(await hasUpstreamPermission())) {
-    return { text: await readBundled(), source: "bundled", note: "live refresh is on but the permission is not granted" };
+    return { text: await readBundled(), source: "bundled", note: "the permission is not granted" };
   }
 
   try {
-    const res = await fetch(UPSTREAM, { cache: "no-cache" });
+    const res = await fetch(UPSTREAM, { cache: "no-cache", signal: AbortSignal.timeout(LIVE_LIMIT_MS) });
     if (!res.ok) throw new Error(String(res.status));
     const converted = convertUpstream(await res.text());
     if (!converted) throw new Error("upstream format changed");
@@ -105,7 +106,7 @@ async function ratingsText(wantLive) {
   } catch (err) {
     // Any failure falls back to the shipped table. A refresh that cannot
     // happen must never be the reason a chart is empty.
-    return { text: await readBundled(), source: "bundled", note: "refresh failed: " + err.message };
+    return { text: await readBundled(), source: "bundled", note: "the download failed: " + err.message };
   }
 }
 

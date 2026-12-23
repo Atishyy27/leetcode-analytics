@@ -92,9 +92,13 @@ single profile view. v2 syncs once, keeps the result for 12 hours, and after
 that your own profile costs two small requests: who is signed in, and your
 latest solves.
 
-**A failed request is never shown as an empty answer.** Every request has a 15
-second clock, and when one fails the panel says what could not be read and
-offers a Retry. It does not claim you have no contest record.
+**A failed request is never shown as an empty answer.** Every request to
+LeetCode has a clock on it, and when one fails the panel says what could not be
+read and offers a Retry. It does not claim you have no contest record.
+
+**Moving around LeetCode without a reload works.** Chrome keeps an extension's
+scripts apart from the page's, so wrapping `history.pushState` hears nothing.
+One timer reads the address twice a second instead.
 
 **Public profiles are honest.** v1 fetched tags one problem at a time, up to
 500 round trips, for data identical for every user on earth. It also claimed

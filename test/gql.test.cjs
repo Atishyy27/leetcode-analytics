@@ -133,6 +133,34 @@ const ok = (data) => ({ status: 200, json: { data: data } });
   T.eq(m.calls.length, 1, "nothing is retried after leaving");
   T.eq(m.pending(), 0, "leaving clears the clock");
 
+  // the problem list gets a longer clock than a username
+  m = load([{ hangs: true }, { hangs: true }]);
+  let slow = null;
+  try { await m.gql.fetchUniverse(); } catch (e) { slow = e.message; }
+  T.ok(/within 45 seconds/.test(slow), "a page of the list is given 45 seconds");
+
+  // one page that fails for good stops the other readers
+  let started = 0;
+  let stoppedBy = null;
+  try {
+    await m.gql.pool(Array.from({ length: 30 }, (_, i) => i), async (i) => {
+      started++;
+      await Promise.resolve();
+      if (i === 1) throw new Error("page 2 failed");
+      return i;
+    }, 3);
+  } catch (e) { stoppedBy = e.message; }
+  for (let i = 0; i < 100; i++) await Promise.resolve();
+  T.eq(stoppedBy, "page 2 failed", "the failure is the one that is reported");
+  T.ok(started < 8, "the other readers stop soon after (" + started + " of 30 started)");
+
+  // a page that arrives without its rows is a failure, not a hole
+  const list = (n) => ({ problemsetQuestionList: { total: 200, questions: Array.from({ length: n }, (_, i) => ({ titleSlug: "q" + i, title: "Q" + i })) } });
+  m = load([ok(list(100)), ok({ problemsetQuestionList: null })]);
+  let hole = null;
+  try { await m.gql.fetchUniverse(); } catch (e) { hole = e.message; }
+  T.ok(/did not arrive/.test(hole), "a page with no rows field is not kept as empty");
+
   // a failed read is never an empty answer
   const dead = () => [{ status: 500 }, { status: 500 }, { status: 500 }, { status: 500 }];
   const threw = async (fn) => { try { await fn(); return null; } catch (e) { return e.message; } };

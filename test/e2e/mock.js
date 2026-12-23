@@ -10,7 +10,7 @@
 //
 // The scenario comes from the query string:  ?s=ok | ok-stale | signedout |
 // error | neterr | flaky | slow | solve1 | solve2 | contesterr | recenterr |
-// resync-slow | resync-err   (the last two only misbehave after the first sync)
+// unrated | resync-slow | resync-err   (the last two misbehave after the first sync)
 (function () {
   "use strict";
   const scenario = new URLSearchParams(location.search).get("s") || "ok";
@@ -130,6 +130,9 @@
     }
     if (op === "recentAcSubmissions") {
       if (scenario === "recenterr") return json(null, 500);
+      if (scenario === "unrated") {
+        return json({ recentAcSubmissionList: [1, 2, 3].map((i) => ({ id: String(i), title: "Classic " + i, titleSlug: "classic-" + i, timestamp: "1700000000" })) });
+      }
       const now = Math.floor(Date.now() / 1000);
       const newer = scenario === "solve2" ? [101, 102, 103] : [];
       const seen = [5, 40, 90];

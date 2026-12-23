@@ -36,6 +36,9 @@
   const CONCURRENCY = 3;
   const MAX_RETRY = 3;
   const TIMEOUT_MS = 15000;
+  // A page of the problem list is a hundred rows and three are read at once,
+  // so a slow line needs longer for it than for a username.
+  const LIST_TIMEOUT_MS = 45000;
 
   function csrf() {
     const m = /(?:^|;\s*)csrftoken=([^;]+)/.exec(document.cookie || "");
@@ -63,14 +66,14 @@
    * connection that died quietly left the panel spinning for as long as the
    * tab stayed open. The clock covers reading the body as well.
    */
-  async function once(init, signal) {
+  async function once(init, signal, limitMs) {
     const ctl = new AbortController();
     const stop = () => ctl.abort();
     let late = false;
     const timer = setTimeout(() => {
       late = true;
       ctl.abort();
-    }, TIMEOUT_MS);
+    }, limitMs);
     if (signal) {
       if (signal.aborted) ctl.abort();
       else signal.addEventListener("abort", stop, { once: true });
@@ -87,7 +90,7 @@
       }
     } catch (err) {
       if (late && !(signal && signal.aborted)) {
-        const slow = new Error(`LeetCode did not answer within ${TIMEOUT_MS / 1000} seconds`);
+        const slow = new Error(`LeetCode did not answer within ${limitMs / 1000} seconds`);
         slow.late = true;
         throw slow;
       }
@@ -98,7 +101,7 @@
     }
   }
 
-  async function post(query, variables, opName, signal) {
+  async function post(query, variables, opName, signal, limitMs) {
     const token = csrf();
     const headers = { "Content-Type": "application/json" };
     if (token) headers["x-csrftoken"] = token;
@@ -113,10 +116,10 @@
     for (;;) {
       let got;
       try {
-        got = await once(init, signal);
+        got = await once(init, signal, limitMs || TIMEOUT_MS);
       } catch (err) {
         if (err && err.name === "AbortError") throw err;
-        // Every silent try costs the reader 15 seconds, so it gets one more
+        // Every silent try costs the reader the full wait, so it gets one more
         // chance rather than three.
         if (err.late && attempt >= 1) throw err;
         if (attempt >= MAX_RETRY) throw new Error(`network failed after ${attempt + 1} tries: ${err.message}`);
@@ -148,18 +151,26 @@
     }
   }
 
-  /** Run tasks n at a time, in order, stopping early if aborted. */
+  /** Run tasks n at a time, in order, stopping early if aborted or if one fails. */
   async function pool(items, worker, concurrency, signal) {
     const n = Math.max(1, concurrency || CONCURRENCY);
     const out = new Array(items.length);
     let next = 0;
+    let failed = false;
 
     async function run() {
       for (;;) {
+        if (failed) return;
         if (signal && signal.aborted) throw new DOMException("aborted", "AbortError");
         const i = next++;
         if (i >= items.length) return;
-        out[i] = await worker(items[i], i);
+        try {
+          out[i] = await worker(items[i], i);
+        } catch (err) {
+          // The others would go on reading a list nobody is waiting for.
+          failed = true;
+          throw err;
+        }
       }
     }
 
@@ -232,7 +243,8 @@
       Q_LIST,
       { categorySlug: "", skip: 0, limit: PAGE, filters: {} },
       "problemsetQuestionList",
-      signal
+      signal,
+      LIST_TIMEOUT_MS
     );
     const head = first && first.problemsetQuestionList;
     if (!head || !Array.isArray(head.questions)) throw new Error("problem list came back in an unexpected shape");
@@ -248,11 +260,13 @@
     const rest = await pool(
       pages,
       async (skip) => {
-        const d = await post(Q_LIST, { categorySlug: "", skip: skip, limit: PAGE, filters: {} }, "problemsetQuestionList", signal);
+        const d = await post(Q_LIST, { categorySlug: "", skip: skip, limit: PAGE, filters: {} }, "problemsetQuestionList", signal, LIST_TIMEOUT_MS);
         done++;
         if (onProgress) onProgress(done, pages.length + 1);
         const box = d && d.problemsetQuestionList;
-        return (box && box.questions) || [];
+        // Kept as an empty page, this would be a hole in the list for 12 hours.
+        if (!box || !Array.isArray(box.questions)) throw new Error("part of the problem list did not arrive");
+        return box.questions;
       },
       CONCURRENCY,
       signal

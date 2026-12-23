@@ -26,10 +26,10 @@
    * recent: [{ slug }] from the recent accepted list
    *
    * added counts problems that were unsolved in the cache and are solved in
-   * recent. maybeMore is true when every recent slot was a new one, because
-   * then the 20 that LeetCode returns may not be all of them.
+   * recent. maybeMore is true when all 20 slots are filled with solves made
+   * after the list was read, because then there may be a 21st nobody returned.
    */
-  function applyRecent(rows, recent) {
+  function applyRecent(rows, recent, readAtMs) {
     const list = Array.isArray(recent) ? recent : [];
     const slugs = new Set();
     for (const r of list) {
@@ -45,7 +45,9 @@
       return Object.assign({}, p, { solved: true });
     });
 
-    return { rows: added ? out : rows, added: added, maybeMore: added >= RECENT_LIMIT };
+    const full = list.length >= RECENT_LIMIT;
+    const maybeMore = full && Number.isFinite(readAtMs) ? list.every((r) => r && r.solvedAt * 1000 > readAtMs) : added >= RECENT_LIMIT;
+    return { rows: added ? out : rows, added: added, maybeMore: maybeMore };
   }
 
   function snapshotAgeDays(snapshot, nowMs) {
@@ -54,11 +56,16 @@
     return Math.floor((nowMs - t) / 86400000);
   }
 
-  /** One sentence when the ratings are old, null when they are not. */
-  function staleLine(snapshot, nowMs) {
+  /**
+   * What to say when the ratings are old, null when they are not. note is why
+   * a refresh that is switched on fell back to the shipped table; telling that
+   * reader to switch it on would be wrong.
+   */
+  function staleLine(snapshot, nowMs, note) {
     const days = snapshotAgeDays(snapshot, nowMs);
     if (days === null || days <= STALE_DAYS) return null;
-    return `Ratings are ${days} days old, so problems from newer contests may show no rating. Click the extension icon and turn on weekly refresh.`;
+    const next = note ? `Weekly refresh is on but did not work (${note}).` : "Click the extension icon and turn on weekly refresh.";
+    return `Ratings are ${days} days old, so problems from newer contests may show no rating. ${next}`;
   }
 
   return { applyRecent, snapshotAgeDays, staleLine, STALE_DAYS, RECENT_LIMIT };

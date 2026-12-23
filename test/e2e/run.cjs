@@ -234,6 +234,16 @@ const VIEWS = [
       await ctx.close();
     }
 
+    // --- twenty solves, none of them rated: not the same as no solves ---
+    {
+      const { ctx, pg } = await open(view, "unrated", "someoneelse");
+      await pg.locator("#lca-panel .lca-note").first().waitFor({ timeout: 25000 });
+      const text = await panel(pg).innerText();
+      check(/last 3 accepted solves here have no contest rating/.test(text), `[${t}] unrated solves are described as unrated`);
+      check(!/returned no recent accepted submissions/.test(text), `[${t}] and not as missing`);
+      await ctx.close();
+    }
+
     // --- old ratings: the stale line ---
     {
       const { ctx, pg, errors } = await open(view, "ok-stale");
@@ -281,22 +291,11 @@ const VIEWS = [
     }
   }
 
-  // --- a page with no usable column at all, and leaving it ---
+  // --- a page with no usable column at all (moving between pages is tested in extension.cjs) ---
   {
     const { ctx, pg } = await open(VIEWS[0], "ok&col=none");
     await pg.locator("#lca-panel .lca-tab").first().waitFor({ timeout: 25000 });
     check(await pg.evaluate(() => document.getElementById("lca-panel").parentElement === document.body), "with no column the panel still shows, at the end of the page");
-    await pg.evaluate(() => history.pushState({}, "", "/problemset/"));
-    await pg.waitForTimeout(500);
-    check((await panel(pg).count()) === 0, "the panel does not follow you to the next page");
-    await ctx.close();
-  }
-  {
-    const { ctx, pg } = await open(VIEWS[0], "ok&col=none");
-    await pg.waitForTimeout(500);
-    await pg.evaluate(() => history.pushState({}, "", "/problemset/"));
-    await pg.waitForTimeout(7000);
-    check((await panel(pg).count()) === 0, "leaving before the panel is placed leaves nothing behind");
     await ctx.close();
   }
 

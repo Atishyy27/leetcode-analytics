@@ -14,6 +14,8 @@
   const { el, card, stat, svgBox, link, waitForAnchor, tabs, download, fmt, pct } = LCA.ui;
 
   const UNIVERSE_TTL = 12 * 60 * 60 * 1000;
+  // Stored as recent2 and contest2: up to 2.0.1 a failed read was saved under
+  // the plain names as if the account had nothing.
   const RECENT_TTL = 30 * 60 * 1000;
   const CONTEST_TTL = 6 * 60 * 60 * 1000;
   // Your level moves over weeks. With the list's 12 hours, the chip on a
@@ -123,6 +125,11 @@
     };
   }
 
+  /** A card for a part that could not be read, next to parts that could. */
+  function unread(title, text, onRetry) {
+    return card(title, null, el("div", { class: "lca-row" }, [el("p", { class: "lca-note", text: text }), retryButton(onRetry)]));
+  }
+
   function retryButton(onRetry) {
     const btn = el("button", {
       class: "lca-btn",
@@ -158,7 +165,7 @@
 
   function overviewTab(ctx) {
     const { joined, curve, crossover, summary, slots, table, universeAt, recentAdded, maybeMore, recentError } = ctx;
-    const stale = LCA.freshen.staleLine(table.snapshot, Date.now());
+    const stale = LCA.freshen.staleLine(table.snapshot, Date.now(), table.note);
     let newer = "";
     if (recentError) {
       newer = " Your recent submissions could not be read just now, so solves since then are not counted.";
@@ -195,7 +202,7 @@
         svgBox(LCA.svg.hbars(slotBars, { labelW: 48, width: 560 }))
       ),
       el("p", { class: "lca-note" }, [
-        `${fmt(joined.unratedSolved)} of your solves are not in the rating table at all, because they never appeared in a contest. They are excluded from every number above. Rating snapshot ${table.snapshot}, ${fmt(table.count)} problems, ${table.source}. Problem list read ${ago(universeAt)}.${newer}`,
+        `${fmt(joined.unratedSolved)} of your solves have no rating in the table, since most problems were never in a rated contest. They are excluded from every number above. Rating snapshot ${table.snapshot}, ${fmt(table.count)} problems, ${table.source}. Problem list read ${ago(universeAt)}.${newer}`,
       ]),
       stale ? el("p", { class: "lca-note lca-stale", text: stale }) : null,
     ]);
@@ -229,6 +236,7 @@
     const { universe, weak, crossover, summary, settings } = ctx;
 
     const base = crossover || summary.median || 1500;
+    const from = crossover ? "from your coverage" : summary.median ? "the median of what you solved" : "a starting point, no rated solves yet";
     let offset = settings.targetOffset;
 
     const list = el("div", { class: "lca-reco" });
@@ -266,7 +274,7 @@
       el("button", { class: "lca-btn", type: "button", text: "−50", onclick: () => bump(-50) }),
       label,
       el("button", { class: "lca-btn", type: "button", text: "+50", onclick: () => bump(50) }),
-      el("span", { class: "lca-note-inline", text: `base ${Math.round(base)} from your coverage` }),
+      el("span", { class: "lca-note-inline", text: `base ${Math.round(base)}, ${from}` }),
     ]);
 
     paint();
@@ -282,11 +290,13 @@
 
   function recentTab(ctx) {
     const { recent, summary } = ctx;
-    if (ctx.recentError) {
-      return card("Recent solves", null, el("p", { class: "lca-note", text: `Could not read the recent submissions (${ctx.recentError}). Reload the page to try again.` }));
-    }
+    if (ctx.recentError) return unread("Recent solves", `Could not read the recent submissions (${ctx.recentError}).`, ctx.retry);
     if (!recent || recent.items.length === 0) {
-      return card("Recent solves", null, el("p", { class: "lca-note", text: "LeetCode returned no recent accepted submissions for this profile." }));
+      const why =
+        recent && recent.unmatched > 0
+          ? `The last ${fmt(recent.unmatched)} accepted solves here have no contest rating, so there is nothing to plot.`
+          : "LeetCode returned no recent accepted submissions for this profile.";
+      return card("Recent solves", null, el("p", { class: "lca-note", text: why }));
     }
 
     const pts = recent.items.map((i) => ({ t: i.solvedAt, rating: i.rating, title: i.title, slug: i.slug }));
@@ -315,7 +325,8 @@
       ),
       card(
         "Probably forgotten",
-        "Old solves weighted by how far above your own median they were. This is staleness, not a review history: nothing here knows whether you actually revisited one.",
+        (summary ? "Old solves weighted by how far above your own median they were." : "The oldest of these solves first.") +
+          " This is staleness, not a review history: nothing here knows whether you actually revisited one.",
         rows.length ? el("div", { class: "lca-reco" }, rows) : el("p", { class: "lca-note", text: "Nothing older than three weeks in the recent window." })
       ),
     ]);
@@ -323,20 +334,19 @@
 
   function contestTab(ctx) {
     const { contest, summary, crossover } = ctx;
-    if (ctx.contestError) {
-      return card("Contest", null, el("p", { class: "lca-note", text: `Could not read the contest record (${ctx.contestError}). Reload the page to try again.` }));
-    }
+    if (ctx.contestError) return unread("Contest", `Could not read the contest record (${ctx.contestError}).`, ctx.retry);
     if (!contest) {
       return card("Contest", null, el("p", { class: "lca-note", text: "No contest record on this profile." }));
     }
 
     const practice = crossover || (summary ? summary.top10 : null);
     const cal = LCA.analysis.calibration(practice, contest.rating);
+    const basis = crossover ? "from coverage, not contests" : practice ? "mean of your 10 hardest solves" : "only on your own profile";
 
     return el("div", {}, [
       el("div", { class: "lca-stats" }, [
         stat("contest rating", fmt(contest.rating), `${fmt(contest.attendedContestsCount)} contests`),
-        stat("practice level", practice ? fmt(practice) : "—", "from coverage, not contests"),
+        stat("practice level", practice ? fmt(practice) : "—", basis),
         stat("gap", cal.gap === null ? "—" : (cal.gap > 0 ? "+" : "") + fmt(cal.gap), "practice minus contest"),
         stat("global rank", fmt(contest.globalRanking), contest.topPercentage ? "top " + contest.topPercentage.toFixed(1) + "%" : ""),
       ]),
@@ -358,7 +368,7 @@
         el("div", { class: "lca-kv" }, [
           kv("rating table", `${fmt(table.count)} problems, snapshot ${table.snapshot}, ${table.source}`),
           kv("problem list", `${fmt(joined.ratedTotal + joined.unratedTotal)} problems, read ${ago(universeAt)}`),
-          kv("rated / unrated", `${fmt(joined.ratedTotal)} rated, ${fmt(joined.unratedTotal)} never in a contest`),
+          kv("rated / unrated", `${fmt(joined.ratedTotal)} rated, ${fmt(joined.unratedTotal)} without a rating`),
           kv("your solves", `${fmt(joined.ratedSolved)} rated, ${fmt(joined.unratedSolved)} unrated`),
           kv("account", me),
         ])
@@ -409,7 +419,7 @@
    * Someone else's profile, or one we cannot tell apart from it: say plainly
    * how little is knowable, and still show what LeetCode gives to anyone.
    */
-  function publicView(ctx, onRetry) {
+  function publicView(ctx) {
     let head;
     if (ctx.who.state === "error") {
       head = el("div", { class: "lca-status" }, [
@@ -417,7 +427,7 @@
           class: "lca-error",
           text: `Could not check who is signed in to LeetCode (${ctx.who.message}). If this is your profile, your coverage, topics and what to solve next are missing until that works.`,
         }),
-        retryButton(onRetry),
+        retryButton(ctx.retry),
       ]);
     } else if (ctx.who.state === "signedOut") {
       head = el("p", { class: "lca-note" }, [
@@ -452,7 +462,9 @@
     LCA.theme.bind(ui.panel);
     found.node.appendChild(ui.panel);
 
-    const retry = () => run(username, signal);
+    // Runs in the panel that is already there. Starting over would take it off
+    // the page and wait for the profile column again.
+    const retry = () => build(false);
 
     async function build(force) {
       ui.body.textContent = "";
@@ -471,8 +483,8 @@
         ui.say("Reading recent submissions");
         const readRecent = () => LCA.gql.fetchRecent(username, 20, signal);
         const [gotRecent, gotContest] = await Promise.all([
-          settle(own ? readRecent() : withCache("recent:" + username, RECENT_TTL, readRecent, force)),
-          settle(withCache("contest:" + username, CONTEST_TTL, () => LCA.gql.fetchContest(username, signal), force)),
+          settle(own ? readRecent() : withCache("recent2:" + username, RECENT_TTL, readRecent, force)),
+          settle(withCache("contest2:" + username, CONTEST_TTL, () => LCA.gql.fetchContest(username, signal), force)),
         ]);
         const recentRaw = gotRecent.value || [];
         const recent = LCA.join.fromRecent(recentRaw, table.bySlug);
@@ -481,16 +493,23 @@
         if (!own) {
           ui.done();
           ui.body.appendChild(
-            publicView(
-              { who: who, recent: recent, recentError: gotRecent.error, contest: contest, contestError: gotContest.error, summary: null, crossover: null, table: table },
-              retry
-            )
+            publicView({
+              who: who,
+              recent: recent,
+              recentError: gotRecent.error,
+              contest: contest,
+              contestError: gotContest.error,
+              summary: null,
+              crossover: null,
+              table: table,
+              retry: retry,
+            })
           );
           return;
         }
 
         const uni = await cachedUniverse(me, ui, signal, force);
-        const layered = LCA.freshen.applyRecent(uni.rows, recentRaw);
+        const layered = LCA.freshen.applyRecent(uni.rows, recentRaw, uni.at);
         const joined = LCA.join.build(layered.rows, table.bySlug);
         const universe = joined.universe;
 
@@ -507,6 +526,10 @@
         // only say "1711" and not "1711, above where you are".
         if (Number.isFinite(crossover)) {
           await LCA.store.set("level", Math.round(crossover), LEVEL_TTL);
+        } else {
+          // Kept for a month, so without this a second account on the same
+          // browser would be judged by the first one's level.
+          await LCA.store.del("level");
         }
 
         const ctx = {
@@ -528,6 +551,7 @@
           recentAdded: layered.added,
           maybeMore: layered.maybeMore,
           settings: settings,
+          retry: retry,
         };
 
         ui.done();

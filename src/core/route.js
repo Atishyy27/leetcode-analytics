@@ -27,6 +27,8 @@
     "company", "circle", "ranking", "notes", "profile", "settings", "description",
     "solutions", "editorial", "u", "assessment", "jobs", "events", "premium", "api",
     "graphql", "new", "search", "notifications", "problem-list", "course", "courses",
+    "terms", "privacy", "support", "faq", "student", "students", "bugbounty", "region",
+    "points", "quest", "library", "mockinterview", "login", "signup",
   ]);
 
   function parse(pathname) {
