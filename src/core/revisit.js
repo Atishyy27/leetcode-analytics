@@ -6,13 +6,13 @@
  * 7, then 21, 60 and 150 days, and it stays at 150. "Had to look it up" sends
  * it back to 3. Leaving it alone changes nothing.
  *
- * Where that shape comes from: SM-2, the algorithm behind SuperMemo and later
- * Anki (https://super-memory.org/english/ol/sm2.htm, read 23 Dec 2026). There
+ * Where that shape comes from: SM-2, the algorithm behind SuperMemo
+ * (https://super-memory.org/english/ol/sm2.htm, read 23 Dec 2026). There
  * the gaps are 1 day, 6 days, then the last gap times a factor that starts at
  * 2.5, and a failed recall starts the item "from the beginning". Ours grow by
  * 2.3 to 3 each time and fail the same way. The exact numbers are a choice,
- * not a measurement: SM-2 was built for flash cards that take seconds, and a
- * problem takes half an hour, so the first gap is longer and there is no
+ * not a measurement: a problem is slower to redo than a flash card, so the
+ * first gap is longer, and there is no
  * per-problem factor to tune.
  *
  * Per problem, all times in epoch seconds and 0 for "not known":
