@@ -61,12 +61,22 @@
    * Resolves null after timeoutMs instead of hanging, so the caller can say
    * "could not attach" out loud rather than leaving an empty page and a
    * console message nobody reads.
+   *
+   * opts.holds[i] is how long to keep looking for something better before
+   * finder i may answer. Without it a catch-all such as document.body wins on
+   * the very first look, every time the page has not finished drawing.
+   * opts.signal ends the wait when the user has moved on.
    */
-  function waitForAnchor(finders, timeoutMs) {
-    const deadline = Date.now() + (timeoutMs || 12000);
+  function waitForAnchor(finders, timeoutMs, opts) {
+    const holds = (opts && opts.holds) || [];
+    const signal = opts && opts.signal;
+    const start = Date.now();
+    const deadline = start + (timeoutMs || 12000);
 
     function tryNow() {
+      const waited = Date.now() - start;
       for (let i = 0; i < finders.length; i++) {
+        if (waited < (holds[i] || 0)) continue;
         try {
           const node = finders[i]();
           if (node) return { node: node, strategy: i };
@@ -77,27 +87,35 @@
       return null;
     }
 
+    if (signal && signal.aborted) return Promise.resolve(null);
     const first = tryNow();
     if (first) return Promise.resolve(first);
 
     return new Promise((resolve) => {
+      let last = start;
+
+      function finish(hit) {
+        mo.disconnect();
+        clearInterval(timer);
+        resolve(hit);
+      }
+
+      // A loading page mutates in bursts and some finders read a lot of text,
+      // so look at most every 150 ms. The interval catches what that skips.
       const mo = new MutationObserver(() => {
+        if (Date.now() - last < 150) return;
+        last = Date.now();
         const hit = tryNow();
-        if (hit) {
-          mo.disconnect();
-          clearInterval(timer);
-          resolve(hit);
-        }
+        if (hit) finish(hit);
       });
       mo.observe(document.documentElement, { childList: true, subtree: true });
 
       const timer = setInterval(() => {
-        if (Date.now() > deadline) {
-          mo.disconnect();
-          clearInterval(timer);
-          resolve(null);
-        }
+        const hit = tryNow();
+        if (hit || Date.now() > deadline) finish(hit);
       }, 500);
+
+      if (signal) signal.addEventListener("abort", () => finish(null), { once: true });
     });
   }
 

@@ -20,9 +20,12 @@
  *    trips, for data that is identical for every user on earth.
  *
  * Here: pages of 100, three at a time, exponential backoff on 429 and 5xx,
- * every response shape checked before it is read, and the whole thing
- * cancellable because a user who navigates away should stop costing LeetCode
- * requests.
+ * every response shape checked before it is read, a clock on every request,
+ * and the whole thing cancellable because a user who navigates away should
+ * stop costing LeetCode requests.
+ *
+ * A request that failed throws. It never comes back as null or an empty list,
+ * because the caller cannot tell that apart from "this account has none".
  */
 (function (root) {
   "use strict";
@@ -32,6 +35,7 @@
   const PAGE = 100;
   const CONCURRENCY = 3;
   const MAX_RETRY = 3;
+  const TIMEOUT_MS = 15000;
 
   function csrf() {
     const m = /(?:^|;\s*)csrftoken=([^;]+)/.exec(document.cookie || "");
@@ -54,29 +58,73 @@
     });
   }
 
+  /**
+   * One try with a clock on it. fetch() never gives up by itself, so a
+   * connection that died quietly left the panel spinning for as long as the
+   * tab stayed open. The clock covers reading the body as well.
+   */
+  async function once(init, signal) {
+    const ctl = new AbortController();
+    const stop = () => ctl.abort();
+    let late = false;
+    const timer = setTimeout(() => {
+      late = true;
+      ctl.abort();
+    }, TIMEOUT_MS);
+    if (signal) {
+      if (signal.aborted) ctl.abort();
+      else signal.addEventListener("abort", stop, { once: true });
+    }
+
+    try {
+      const res = await fetch(ENDPOINT, Object.assign({}, init, { signal: ctl.signal }));
+      if (!res.ok) return { res: res };
+      try {
+        return { res: res, json: await res.json() };
+      } catch (err) {
+        if (ctl.signal.aborted) throw err;
+        return { res: res, notJson: true };
+      }
+    } catch (err) {
+      if (late && !(signal && signal.aborted)) {
+        const slow = new Error(`LeetCode did not answer within ${TIMEOUT_MS / 1000} seconds`);
+        slow.late = true;
+        throw slow;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener("abort", stop);
+    }
+  }
+
   async function post(query, variables, opName, signal) {
     const token = csrf();
     const headers = { "Content-Type": "application/json" };
     if (token) headers["x-csrftoken"] = token;
+    const init = {
+      method: "POST",
+      headers: headers,
+      credentials: "include",
+      body: JSON.stringify({ operationName: opName || null, query: query, variables: variables || {} }),
+    };
 
     let attempt = 0;
     for (;;) {
-      let res;
+      let got;
       try {
-        res = await fetch(ENDPOINT, {
-          method: "POST",
-          headers: headers,
-          credentials: "include",
-          signal: signal,
-          body: JSON.stringify({ operationName: opName || null, query: query, variables: variables || {} }),
-        });
+        got = await once(init, signal);
       } catch (err) {
         if (err && err.name === "AbortError") throw err;
+        // Every silent try costs the reader 15 seconds, so it gets one more
+        // chance rather than three.
+        if (err.late && attempt >= 1) throw err;
         if (attempt >= MAX_RETRY) throw new Error(`network failed after ${attempt + 1} tries: ${err.message}`);
         await sleep(400 * Math.pow(2, attempt), signal);
         attempt++;
         continue;
       }
+      const res = got.res;
 
       if (res.status === 429 || res.status >= 500) {
         if (attempt >= MAX_RETRY) throw new Error(`LeetCode returned ${res.status} after ${attempt + 1} tries`);
@@ -89,14 +137,9 @@
       }
 
       if (!res.ok) throw new Error(`LeetCode returned ${res.status}`);
+      if (got.notJson) throw new Error("LeetCode returned something that is not JSON");
 
-      let json;
-      try {
-        json = await res.json();
-      } catch (err) {
-        throw new Error("LeetCode returned something that is not JSON");
-      }
-
+      const json = got.json;
       if (json && json.errors && json.errors.length) {
         throw new Error(json.errors.map((e) => e.message).join("; "));
       }
@@ -152,14 +195,6 @@
     globalRanking
     totalParticipants
     topPercentage
-  }
-}`;
-
-  const Q_PROFILE = `query userPublicProfile($username: String!) {
-  matchedUser(username: $username) {
-    username
-    profile { ranking realName userAvatar }
-    submitStatsGlobal { acSubmissionNum { difficulty count } }
   }
 }`;
 
@@ -237,38 +272,19 @@
   }
 
   async function fetchRecent(username, limit, signal) {
-    try {
-      const d = await post(Q_RECENT, { username: username, limit: limit || 20 }, "recentAcSubmissions", signal);
-      return (d.recentAcSubmissionList || []).map((s) => ({
-        slug: s.titleSlug,
-        title: s.title,
-        solvedAt: Number(s.timestamp),
-      }));
-    } catch (err) {
-      if (err && err.name === "AbortError") throw err;
-      return [];
-    }
+    const d = await post(Q_RECENT, { username: username, limit: limit || 20 }, "recentAcSubmissions", signal);
+    return (d.recentAcSubmissionList || []).map((s) => ({
+      slug: s.titleSlug,
+      title: s.title,
+      solvedAt: Number(s.timestamp),
+    }));
   }
 
+  /** null means the account has never entered a contest, nothing else. */
   async function fetchContest(username, signal) {
-    try {
-      const d = await post(Q_CONTEST, { username: username }, "userContestRankingInfo", signal);
-      return d.userContestRanking || null;
-    } catch (err) {
-      if (err && err.name === "AbortError") throw err;
-      return null;
-    }
+    const d = await post(Q_CONTEST, { username: username }, "userContestRankingInfo", signal);
+    return d.userContestRanking || null;
   }
 
-  async function fetchProfile(username, signal) {
-    try {
-      const d = await post(Q_PROFILE, { username: username }, "userPublicProfile", signal);
-      return d.matchedUser || null;
-    } catch (err) {
-      if (err && err.name === "AbortError") throw err;
-      return null;
-    }
-  }
-
-  LCA.gql = { ENDPOINT, PAGE, CONCURRENCY, post, pool, whoAmI, fetchUniverse, fetchRecent, fetchContest, fetchProfile, csrf };
+  LCA.gql = { ENDPOINT, PAGE, CONCURRENCY, TIMEOUT_MS, post, pool, whoAmI, fetchUniverse, fetchRecent, fetchContest, csrf };
 })(typeof globalThis !== "undefined" ? globalThis : self);

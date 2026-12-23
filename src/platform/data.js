@@ -37,17 +37,22 @@
     if (inflight) return inflight;
 
     inflight = (async () => {
-      const settings = await LCA.store.getSettings();
-      const res = await ask({ type: "LCA_RATINGS", live: !!settings.liveRatings });
-      if (!res.ok || !res.text) {
-        throw new Error("rating table did not load: " + (res.error || "empty"));
+      try {
+        const settings = await LCA.store.getSettings();
+        const res = await ask({ type: "LCA_RATINGS", live: !!settings.liveRatings });
+        if (!res.ok || !res.text) {
+          throw new Error("rating table did not load: " + (res.error || "empty"));
+        }
+        const parsed = LCA.ratings.parseTable(res.text);
+        parsed.source = res.source || "bundled";
+        parsed.fetchedAt = res.fetchedAt || null;
+        cached = parsed;
+        return parsed;
+      } finally {
+        // Also after a failure: a rejected promise kept here would be handed
+        // to every later caller, and Retry could never work.
+        inflight = null;
       }
-      const parsed = LCA.ratings.parseTable(res.text);
-      parsed.source = res.source || "bundled";
-      parsed.fetchedAt = res.fetchedAt || null;
-      cached = parsed;
-      inflight = null;
-      return parsed;
     })();
 
     return inflight;

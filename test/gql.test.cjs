@@ -8,34 +8,55 @@ const T = require("./harness.cjs");
 
 function load(responses) {
   const calls = [];
+  const clocks = [];
   const sandbox = {
     document: { cookie: "csrftoken=abc" },
     DOMException: DOMException,
+    AbortController: AbortController,
+    Object: Object,
     JSON: JSON,
     Promise: Promise,
     Number: Number,
     Math: Math,
     Error: Error,
     // Backoff sleeps run at once, the delay logic is not what is under test.
-    setTimeout: (fn) => { fn(); return 0; },
-    clearTimeout: () => {},
+    // The request clock is longer than any backoff, so it is held here and only
+    // rings when a response is marked hangs.
+    setTimeout: (fn, ms) => {
+      if (ms < 15000) { fn(); return 0; }
+      clocks.push(fn);
+      return clocks.length;
+    },
+    clearTimeout: (id) => { if (id) clocks[id - 1] = null; },
     fetch: async (url, init) => {
       calls.push({ url: url, body: JSON.parse(init.body) });
       const next = responses.shift();
       if (!next) throw new Error("mock ran out of responses");
       if (next.throws) throw new TypeError(next.throws);
+      const hang = () => new Promise((_resolve, reject) => {
+        const quit = () => reject(new DOMException("aborted", "AbortError"));
+        if (init.signal.aborted) return quit();
+        init.signal.addEventListener("abort", quit, { once: true });
+        if (next.leave) return next.leave();
+        clocks[clocks.length - 1]();
+      });
+      if (next.hangs) return hang();
       return {
         status: next.status,
         ok: next.status >= 200 && next.status < 300,
         headers: { get: () => null },
-        json: async () => next.json,
+        json: async () => {
+          if (next.bodyHangs) return hang();
+          if (next.notJson) throw new SyntaxError("Unexpected token <");
+          return next.json;
+        },
       };
     },
   };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "src", "platform", "gql.js"), "utf8"), sandbox);
-  return { gql: sandbox.LCA.gql, calls: calls };
+  return { gql: sandbox.LCA.gql, calls: calls, pending: () => clocks.filter(Boolean).length };
 }
 
 const ok = (data) => ({ status: 200, json: { data: data } });
@@ -81,6 +102,52 @@ const ok = (data) => ({ status: 200, json: { data: data } });
   m = load([{ status: 200, json: { errors: [{ message: "rate limited" }] } }]);
   const gerr = await m.gql.whoAmI();
   T.eq(gerr.state, "error", "a graphql errors field is an error");
+
+  // an endpoint that never answers: tried twice, then said out loud
+  m = load([{ hangs: true }, { hangs: true }]);
+  const silent = await m.gql.whoAmI();
+  T.eq(silent.state, "error", "no answer is an error, not an endless spinner");
+  T.ok(/did not answer within 15 seconds/.test(silent.message), "the error says LeetCode did not answer");
+  T.eq(m.calls.length, 2, "a silent endpoint is tried twice, not four times");
+  T.eq(m.pending(), 0, "no clock is left running afterwards");
+
+  // silent once, then fine
+  m = load([{ hangs: true }, ok({ userStatus: { username: "carol", isSignedIn: true } })]);
+  T.eq(await m.gql.whoAmI(), { state: "user", username: "carol" }, "one silent try followed by an answer recovers");
+
+  // headers arrive, the body never does
+  m = load([{ status: 200, bodyHangs: true }, { status: 200, bodyHangs: true }]);
+  T.ok(/did not answer/.test((await m.gql.whoAmI()).message), "a body that stalls is caught by the same clock");
+
+  // a reply that is not JSON is not a timeout
+  m = load([{ status: 200, notJson: true }]);
+  T.ok(/not JSON/.test((await m.gql.whoAmI()).message), "an html error page is reported as not JSON");
+  T.eq(m.calls.length, 1, "a reply that is not JSON is not retried");
+
+  // leaving the page while a request hangs is a navigation, never an error screen
+  const leaving = new AbortController();
+  m = load([{ hangs: true, leave: () => leaving.abort() }]);
+  let left = null;
+  try { await m.gql.whoAmI(leaving.signal); } catch (e) { left = e && e.name; }
+  T.eq(left, "AbortError", "leaving mid-request stops with AbortError");
+  T.eq(m.calls.length, 1, "nothing is retried after leaving");
+  T.eq(m.pending(), 0, "leaving clears the clock");
+
+  // a failed read is never an empty answer
+  const dead = () => [{ status: 500 }, { status: 500 }, { status: 500 }, { status: 500 }];
+  const threw = async (fn) => { try { await fn(); return null; } catch (e) { return e.message; } };
+  m = load(dead());
+  T.ok(/500/.test(await threw(() => m.gql.fetchRecent("alice", 20))), "a failed recent read throws, it is not an empty list");
+  m = load(dead());
+  T.ok(/500/.test(await threw(() => m.gql.fetchContest("alice"))), "a failed contest read throws, it is not 'no record'");
+
+  // and a real empty answer still is one
+  m = load([ok({ recentAcSubmissionList: [] })]);
+  T.eq(await m.gql.fetchRecent("alice", 20), [], "no recent solves is an empty list");
+  m = load([ok({ userContestRanking: null })]);
+  T.eq(await m.gql.fetchContest("alice"), null, "never entered a contest is null");
+  m = load([ok({ recentAcSubmissionList: [{ id: "1", title: "Two Sum", titleSlug: "two-sum", timestamp: "1700000000" }] })]);
+  T.eq(await m.gql.fetchRecent("alice", 20), [{ slug: "two-sum", title: "Two Sum", solvedAt: 1700000000 }], "a recent solve keeps its shape");
 
   // abort is not swallowed into an error screen
   const ac = new AbortController();
