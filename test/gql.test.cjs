@@ -33,6 +33,7 @@ function load(responses) {
       const next = responses.shift();
       if (!next) throw new Error("mock ran out of responses");
       if (next.throws) throw new TypeError(next.throws);
+      if (next.after) await next.after;
       const hang = () => new Promise((_resolve, reject) => {
         const quit = () => reject(new DOMException("aborted", "AbortError"));
         if (init.signal.aborted) return quit();
@@ -153,6 +154,18 @@ const ok = (data) => ({ status: 200, json: { data: data } });
   for (let i = 0; i < 100; i++) await Promise.resolve();
   T.eq(stoppedBy, "page 2 failed", "the failure is the one that is reported");
   T.ok(started < 8, "the other readers stop soon after (" + started + " of 30 started)");
+
+  // a page that turns up after the read has failed stays quiet
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const third = { problemsetQuestionList: { total: 300, questions: Array.from({ length: 100 }, (_, i) => ({ titleSlug: "r" + i, title: "R" + i })) } };
+  const progress = [];
+  m = load([ok(third), { status: 400 }, Object.assign({ after: gate }, ok(third))]);
+  T.ok(/400/.test(await (async () => { try { await m.gql.fetchUniverse((d) => progress.push(d)); return ""; } catch (e) { return e.message; } })()), "the read fails on its second page");
+  const reported = progress.length;
+  release();
+  for (let i = 0; i < 100; i++) await Promise.resolve();
+  T.eq(progress.length, reported, "the third page arrives late and does not touch the progress line");
 
   // a page that arrives without its rows is a failure, not a hole
   const list = (n) => ({ problemsetQuestionList: { total: 200, questions: Array.from({ length: n }, (_, i) => ({ titleSlug: "q" + i, title: "Q" + i })) } });

@@ -70,7 +70,8 @@
 
     schedule(table);
     observer = new MutationObserver(() => schedule(table));
-    observer.observe(document.body, { childList: true, subtree: true });
+    // href as well: a reused row can change its problem without adding a node.
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
 
     if (signal) signal.addEventListener("abort", stop, { once: true });
   }

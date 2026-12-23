@@ -202,7 +202,7 @@
         svgBox(LCA.svg.hbars(slotBars, { labelW: 48, width: 560 }))
       ),
       el("p", { class: "lca-note" }, [
-        `${fmt(joined.unratedSolved)} of your solves have no rating in the table, since most problems were never in a rated contest. They are excluded from every number above. Rating snapshot ${table.snapshot}, ${fmt(table.count)} problems, ${table.source}. Problem list read ${ago(universeAt)}.${newer}`,
+        `${fmt(joined.unratedSolved)} of your solves have no rating in the table: they were never in a rated contest, or the dataset does not cover them. They are excluded from every number above. Rating snapshot ${table.snapshot}, ${fmt(table.count)} problems, ${table.source}. Problem list read ${ago(universeAt)}.${newer}`,
       ]),
       stale ? el("p", { class: "lca-note lca-stale", text: stale }) : null,
     ]);
@@ -341,7 +341,7 @@
 
     const practice = crossover || (summary ? summary.top10 : null);
     const cal = LCA.analysis.calibration(practice, contest.rating);
-    const basis = crossover ? "from coverage, not contests" : practice ? "mean of your 10 hardest solves" : "only on your own profile";
+    const basis = crossover ? "from coverage, not contests" : practice ? "mean of your 10 hardest solves" : summary ? "no rated solves yet" : "only on your own profile";
 
     return el("div", {}, [
       el("div", { class: "lca-stats" }, [

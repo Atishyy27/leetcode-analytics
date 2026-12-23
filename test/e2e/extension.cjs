@@ -138,9 +138,7 @@ function check(cond, what) {
 
   // A list that reuses its rows: same link element, another problem.
   await pg.evaluate((slug) => {
-    const a = document.querySelector("a.row");
-    a.setAttribute("href", "/problems/" + slug + "/");
-    a.parentElement.appendChild(document.createElement("i"));
+    document.querySelector("a.row").setAttribute("href", "/problems/" + slug + "/");
   }, TWO.slug);
   check(await appears(pg.locator("a.row .lca-inline-rating", { hasText: TWO.rating })), "a reused row shows the new problem's rating");
   check((await pg.locator("a.row .lca-inline-rating").count()) === 1, "and not the old one next to it");

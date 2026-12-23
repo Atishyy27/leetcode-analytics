@@ -255,6 +255,7 @@
 
     const all = head.questions.slice();
     let done = 1;
+    let over = false;
     if (onProgress) onProgress(done, pages.length + 1);
 
     const rest = await pool(
@@ -262,7 +263,7 @@
       async (skip) => {
         const d = await post(Q_LIST, { categorySlug: "", skip: skip, limit: PAGE, filters: {} }, "problemsetQuestionList", signal, LIST_TIMEOUT_MS);
         done++;
-        if (onProgress) onProgress(done, pages.length + 1);
+        if (onProgress && !over) onProgress(done, pages.length + 1);
         const box = d && d.problemsetQuestionList;
         // Kept as an empty page, this would be a hole in the list for 12 hours.
         if (!box || !Array.isArray(box.questions)) throw new Error("part of the problem list did not arrive");
@@ -270,7 +271,11 @@
       },
       CONCURRENCY,
       signal
-    );
+    ).finally(() => {
+      // A page still on its way when another failed must not move the progress
+      // line of the retry that came after.
+      over = true;
+    });
 
     for (const chunk of rest) all.push.apply(all, chunk);
 
