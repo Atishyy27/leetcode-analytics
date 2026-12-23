@@ -1,5 +1,5 @@
 # leetcode problem ratings, from github.com/zerotrac/leetcode_problem_rating
-# snapshot 2026-11-25	2644
+# snapshot 2026-12-23	2668
 slug	rating	id	contest	index	title
 3sum-with-multiplicity	1711	923	weekly-contest-106	Q3	3Sum With Multiplicity
 a-number-after-a-double-reversal	1187	2119	weekly-contest-273	Q1	A Number After a Double Reversal
@@ -56,6 +56,7 @@ array-transformation	1558	1243	biweekly-contest-12	Q2	Array Transformation
 array-with-elements-not-equal-to-average-of-neighbors	1499	1968	weekly-contest-254	Q2	Array With Elements Not Equal to Average of Neighbors
 as-far-from-land-as-possible	1666	1162	weekly-contest-150	Q3	As Far from Land as Possible
 assign-elements-to-groups-with-constraints	1731	3447	weekly-contest-436	Q2	Assign Elements to Groups with Constraints
+assign-umbrella-on-rainy-days	1428	4116	biweekly-contest-196	Q1	Assign Umbrella on Rainy Days
 available-captures-for-rook	1318	999	weekly-contest-125	Q2	Available Captures for Rook
 average-salary-excluding-the-minimum-and-maximum-salary	1201	1491	biweekly-contest-29	Q1	Average Salary Excluding the Minimum and Maximum Salary
 average-value-of-even-numbers-that-are-divisible-by-three	1151	2455	weekly-contest-317	Q1	Average Value of Even Numbers That Are Divisible by Three
@@ -293,6 +294,7 @@ count-distinct-integers-after-removing-zeros	1848	3747	weekly-contest-476	Q3	Cou
 count-distinct-numbers-on-board	1266	2549	weekly-contest-330	Q1	Count Distinct Numbers on Board
 count-distinct-subarrays-divisible-by-k-in-sorted-array	2248	3729	weekly-contest-473	Q4	Count Distinct Subarrays Divisible by K in Sorted Array
 count-distinct-ways-to-form-target-from-two-strings	2128	3981	biweekly-contest-186	Q4	Count Distinct Ways to Form Target from Two Strings
+count-dominant-elements	1266	4120	weekly-contest-529	Q1	Count Dominant Elements
 count-dominant-indices	1172	3833	weekly-contest-488	Q1	Count Dominant Indices
 count-dominant-nodes-in-a-binary-tree	1427	3997	weekly-contest-511	Q2	Count Dominant Nodes in a Binary Tree
 count-elements-with-at-least-k-greater-values	1373	3759	weekly-contest-478	Q1	Count Elements With at Least K Greater Values
@@ -370,6 +372,7 @@ count-pairs-of-similar-strings	1335	2506	weekly-contest-324	Q1	Count Pairs Of Si
 count-pairs-that-form-a-complete-day-i	1150	3184	weekly-contest-402	Q1	Count Pairs That Form a Complete Day I
 count-pairs-that-form-a-complete-day-ii	1385	3185	weekly-contest-402	Q2	Count Pairs That Form a Complete Day II
 count-pairs-whose-sum-is-less-than-target	1166	2824	biweekly-contest-111	Q1	Count Pairs Whose Sum is Less than Target
+count-pairs-with-equal-digit-sum-and-index-gap	1507	4140	weekly-contest-532	Q2	Count Pairs With Equal Digit Sum and Index Gap
 count-pairs-with-xor-in-a-range	2479	1803	weekly-contest-233	Q4	Count Pairs With XOR in a Range
 count-palindromic-subsequences	2223	2484	biweekly-contest-92	Q4	Count Palindromic Subsequences
 count-partitions-with-even-sum-difference	1200	3432	weekly-contest-434	Q1	Count Partitions with Even Sum Difference
@@ -457,6 +460,7 @@ count-unguarded-cells-in-the-grid	1709	2257	biweekly-contest-77	Q3	Count Unguard
 count-unhappy-friends	1658	1583	weekly-contest-206	Q2	Count Unhappy Friends
 count-unique-characters-of-all-substrings-of-a-given-string	2034	828	weekly-contest-83	Q4	Count Unique Characters of All Substrings of a Given String
 count-unreachable-pairs-of-nodes-in-an-undirected-graph	1604	2316	biweekly-contest-81	Q2	Count Unreachable Pairs of Nodes in an Undirected Graph
+count-valid-k-distance-strings	1369	4126	weekly-contest-530	Q2	Count Valid K-Distance Strings
 count-valid-paths-in-a-tree	2428	2867	weekly-contest-364	Q4	Count Valid Paths in a Tree
 count-valid-prefixes	1243	4006	biweekly-contest-188	Q1	Count Valid Prefixes
 count-valid-sequences	1912	4002	weekly-contest-512	Q3	Count Valid Sequences
@@ -508,6 +512,7 @@ decompress-run-length-encoded-list	1317	1313	biweekly-contest-17	Q1	Decompress R
 decrease-elements-to-make-array-zigzag	1559	1144	weekly-contest-148	Q1	Decrease Elements To Make Array Zigzag
 decremental-string-concatenation	2102	2746	biweekly-contest-107	Q3	Decremental String Concatenation
 decrypt-string-from-alphabet-to-integer-mapping	1258	1309	weekly-contest-170	Q1	Decrypt String from Alphabet to Integer Mapping
+decrypt-the-message	1483	4131	biweekly-contest-197	Q2	Decrypt the Message
 deepest-leaves-sum	1388	1302	biweekly-contest-16	Q3	Deepest Leaves Sum
 defanging-an-ip-address	1084	1108	weekly-contest-144	Q1	Defanging an IP Address
 defuse-the-bomb	1417	1652	biweekly-contest-39	Q1	Defuse the Bomb
@@ -617,6 +622,7 @@ earliest-finish-time-for-land-and-water-rides-ii	1870	3635	biweekly-contest-162	
 earliest-possible-day-of-full-bloom	2033	2136	weekly-contest-275	Q4	Earliest Possible Day of Full Bloom
 earliest-second-to-mark-indices-i	2263	3048	weekly-contest-386	Q3	Earliest Second to Mark Indices I
 earliest-second-to-mark-indices-ii	3111	3049	weekly-contest-386	Q4	Earliest Second to Mark Indices II
+earliest-signal-activation-times	1849	4122	weekly-contest-529	Q3	Earliest Signal Activation Times
 earliest-time-to-finish-one-task	1199	3683	weekly-contest-467	Q1	Earliest Time to Finish One Task
 eat-pizzas	1704	3457	weekly-contest-437	Q2	Eat Pizzas!
 element-appearing-more-than-25-in-sorted-array	1179	1287	biweekly-contest-15	Q1	Element Appearing More Than 25% In Sorted Array
@@ -815,6 +821,7 @@ find-the-minimum-area-to-cover-all-ones-ii	2541	3197	weekly-contest-403	Q4	Find 
 find-the-minimum-cost-array-permutation	2642	3149	weekly-contest-397	Q4	Find the Minimum Cost Array Permutation
 find-the-minimum-number-of-fibonacci-numbers-whose-sum-is-k	1466	1414	biweekly-contest-24	Q2	Find the Minimum Number of Fibonacci Numbers Whose Sum Is K
 find-the-minimum-possible-sum-of-a-beautiful-array	1409	2834	weekly-contest-360	Q2	Find the Minimum Possible Sum of a Beautiful Array
+find-the-mirror-exception	1266	4125	weekly-contest-530	Q1	Find the Mirror Exception
 find-the-most-common-response	1282	3527	biweekly-contest-155	Q1	Find the Most Common Response
 find-the-most-competitive-subsequence	1802	1673	weekly-contest-217	Q2	Find the Most Competitive Subsequence
 find-the-n-th-value-after-k-seconds	1369	3179	weekly-contest-401	Q2	Find the N-th Value After K Seconds
@@ -990,6 +997,7 @@ k-highest-ranked-items-within-a-price-range	1837	2146	biweekly-contest-70	Q3	K H
 k-items-with-the-maximum-sum	1434	2600	weekly-contest-338	Q1	K Items With the Maximum Sum
 k-radius-subarray-averages	1358	2090	weekly-contest-269	Q2	K Radius Subarray Averages
 k-similar-strings	2377	854	weekly-contest-89	Q4	K-Similar Strings
+k-step-array-simulation	1298	4134	weekly-contest-531	Q1	K-Step Array Simulation
 k-th-digit-in-infinite-string	1915	4022	biweekly-contest-189	Q3	K-th Digit in Infinite String
 k-th-largest-perfect-subtree-size-in-binary-tree	1603	3319	weekly-contest-419	Q2	K-th Largest Perfect Subtree Size in Binary Tree
 k-th-nearest-obstacle-queries	1420	3275	weekly-contest-413	Q2	K-th Nearest Obstacle Queries
@@ -1110,6 +1118,7 @@ longest-happy-prefix	1876	1392	weekly-contest-181	Q4	Longest Happy Prefix
 longest-happy-string	1821	1405	weekly-contest-183	Q3	Longest Happy String
 longest-ideal-subsequence	1835	2370	weekly-contest-305	Q4	Longest Ideal Subsequence
 longest-increasing-subsequence-ii	2280	2407	weekly-contest-310	Q4	Longest Increasing Subsequence II
+longest-mirror-subsequence	2118	4133	biweekly-contest-197	Q4	Longest Mirror Subsequence
 longest-mountain-in-array	1437	845	weekly-contest-87	Q2	Longest Mountain in Array
 longest-nice-subarray	1750	2401	weekly-contest-309	Q3	Longest Nice Subarray
 longest-nice-substring	1522	1763	biweekly-contest-46	Q1	Longest Nice Substring
@@ -1139,6 +1148,8 @@ longest-subsequence-repeated-k-times	2558	2014	weekly-contest-259	Q4	Longest Sub
 longest-subsequence-with-decreasing-adjacent-difference	2500	3409	biweekly-contest-147	Q3	Longest Subsequence With Decreasing Adjacent Difference
 longest-subsequence-with-limited-sum	1388	2389	weekly-contest-308	Q1	Longest Subsequence With Limited Sum
 longest-subsequence-with-non-zero-bitwise-xor	1489	3702	weekly-contest-470	Q2	Longest Subsequence With Non-Zero Bitwise XOR
+longest-subsequence-with-prime-differences-i	1332	4139	weekly-contest-532	Q1	Longest Subsequence With Prime Differences I
+longest-subsequence-with-prime-differences-ii	1725	4141	weekly-contest-532	Q3	Longest Subsequence With Prime Differences II
 longest-substring-of-all-vowels-in-order	1580	1839	weekly-contest-238	Q3	Longest Substring Of All Vowels in Order
 longest-substring-of-one-repeating-character	2629	2213	weekly-contest-285	Q4	Longest Substring of One Repeating Character
 longest-turbulent-subarray	1393	978	weekly-contest-120	Q2	Longest Turbulent Subarray
@@ -1260,6 +1271,7 @@ maximum-bags-with-full-capacity-of-rocks	1249	2279	weekly-contest-294	Q2	Maximum
 maximum-balanced-shipments	1463	3638	weekly-contest-461	Q2	Maximum Balanced Shipments
 maximum-balanced-subsequence-sum	2448	2926	weekly-contest-370	Q4	Maximum Balanced Subsequence Sum
 maximum-beauty-of-an-array-after-applying-operation	1638	2779	weekly-contest-354	Q2	Maximum Beauty of an Array After Applying Operation
+maximum-billboard-revenue	1848	4127	weekly-contest-530	Q3	Maximum Billboard Revenue
 maximum-binary-string-after-change	1825	1702	biweekly-contest-42	Q3	Maximum Binary String After Change
 maximum-binary-tree-ii	1498	998	weekly-contest-125	Q3	Maximum Binary Tree II
 maximum-bitwise-and-after-increment-operations	2259	3806	weekly-contest-484	Q4	Maximum Bitwise AND After Increment Operations
@@ -1594,10 +1606,12 @@ minimum-cost-to-convert-string-i	1882	2976	weekly-contest-377	Q3	Minimum Cost to
 minimum-cost-to-convert-string-ii	2696	2977	weekly-contest-377	Q4	Minimum Cost to Convert String II
 minimum-cost-to-convert-string-iii	2101	3995	biweekly-contest-187	Q4	Minimum Cost to Convert String III
 minimum-cost-to-cut-a-stick	2116	1547	weekly-contest-201	Q4	Minimum Cost to Cut a Stick
+minimum-cost-to-delete-array	2020	4123	weekly-contest-529	Q4	Minimum Cost to Delete Array
 minimum-cost-to-divide-array-into-subarrays	2569	3500	biweekly-contest-153	Q3	Minimum Cost to Divide Array Into Subarrays
 minimum-cost-to-equalize-array	2666	3139	weekly-contest-396	Q4	Minimum Cost to Equalize Array
 minimum-cost-to-equalize-arrays-using-swaps	1579	3868	biweekly-contest-178	Q3	Minimum Cost to Equalize Arrays Using Swaps
 minimum-cost-to-hire-k-workers	2260	857	weekly-contest-90	Q4	Minimum Cost to Hire K Workers
+minimum-cost-to-make-all-array-elements-equal	1566	4121	weekly-contest-529	Q2	Minimum Cost to Make All Array Elements Equal
 minimum-cost-to-make-all-characters-equal	1791	2712	weekly-contest-347	Q3	Minimum Cost to Make All Characters Equal
 minimum-cost-to-make-array-equal	2005	2448	weekly-contest-316	Q3	Minimum Cost to Make Array Equal
 minimum-cost-to-make-array-equalindromic	2116	2967	weekly-contest-376	Q3	Minimum Cost to Make Array Equalindromic
@@ -1775,6 +1789,7 @@ minimum-operations-to-make-array-equal-ii	1620	2541	biweekly-contest-96	Q2	Minim
 minimum-operations-to-make-array-equal-to-target	2067	3229	weekly-contest-407	Q4	Minimum Operations to Make Array Equal to Target
 minimum-operations-to-make-array-modulo-alternating-i	1626	3937	biweekly-contest-183	Q2	Minimum Operations to Make Array Modulo Alternating I
 minimum-operations-to-make-array-non-decreasing	1662	3914	weekly-contest-499	Q3	Minimum Operations to Make Array Non Decreasing
+minimum-operations-to-make-array-palindromic	1762	4136	weekly-contest-531	Q3	Minimum Operations to Make Array Palindromic
 minimum-operations-to-make-array-parity-alternating	2095	3854	biweekly-contest-177	Q3	Minimum Operations to Make Array Parity Alternating
 minimum-operations-to-make-array-sum-divisible-by-k	1228	3512	biweekly-contest-154	Q1	Minimum Operations to Make Array Sum Divisible by K
 minimum-operations-to-make-array-values-equal-to-k	1383	3375	biweekly-contest-145	Q1	Minimum Operations to Make Array Values Equal to K
@@ -1786,6 +1801,7 @@ minimum-operations-to-make-columns-strictly-increasing	1246	3402	weekly-contest-
 minimum-operations-to-make-elements-within-k-subarrays-equal	2539	3505	weekly-contest-443	Q4	Minimum Operations to Make Elements Within K Subarrays Equal
 minimum-operations-to-make-every-element-palindromic	2114	4053	weekly-contest-519	Q2	Minimum Operations to Make Every Element Palindromic
 minimum-operations-to-make-median-of-array-equal-to-k	1605	3107	weekly-contest-392	Q3	Minimum Operations to Make Median of Array Equal to K
+minimum-operations-to-make-mountain-array-i	2035	4118	biweekly-contest-196	Q3	Minimum Operations to Make Mountain Array I
 minimum-operations-to-make-the-array-alternating	1663	2170	weekly-contest-280	Q2	Minimum Operations to Make the Array Alternating
 minimum-operations-to-make-the-array-increasing	1315	1827	biweekly-contest-50	Q1	Minimum Operations to Make the Array Increasing
 minimum-operations-to-make-the-array-k-increasing	1941	2111	weekly-contest-272	Q4	Minimum Operations to Make the Array K-Increasing
@@ -1813,6 +1829,7 @@ minimum-possible-maximum-waiting-time	2499	4009	biweekly-contest-188	Q4	Minimum 
 minimum-prefix-removal-to-make-array-strictly-increasing	1206	3818	weekly-contest-486	Q1	Minimum Prefix Removal to Make Array Strictly Increasing
 minimum-processing-time	1352	2895	weekly-contest-366	Q2	Minimum Processing Time
 minimum-queen-moves-to-reach-target	1206	4061	biweekly-contest-192	Q1	Minimum Queen Moves to Reach Target
+minimum-range-after-sum-operations	1462	4117	biweekly-contest-196	Q2	Minimum Range After Sum Operations
 minimum-recolors-to-get-k-consecutive-black-blocks	1360	2379	biweekly-contest-85	Q1	Minimum Recolors to Get K Consecutive Black Blocks
 minimum-rectangles-to-cover-points	1401	3111	biweekly-contest-128	Q2	Minimum Rectangles to Cover Points
 minimum-removals-to-achieve-target-xor	1745	3877	weekly-contest-494	Q3	Minimum Removals to Achieve Target XOR
@@ -1830,6 +1847,7 @@ minimum-score-of-a-path-between-two-cities	1680	2492	weekly-contest-322	Q3	Minim
 minimum-score-triangulation-of-polygon	2130	1039	weekly-contest-135	Q3	Minimum Score Triangulation of Polygon
 minimum-seconds-to-equalize-a-circular-array	1875	2808	biweekly-contest-110	Q3	Minimum Seconds to Equalize a Circular Array
 minimum-sensors-to-cover-grid	1396	3648	biweekly-contest-163	Q1	Minimum Sensors to Cover Grid
+minimum-set-bits-in-a-valid-integer	2270	4119	biweekly-contest-196	Q4	Minimum Set Bits in a Valid Integer
 minimum-sideway-jumps	1778	1824	weekly-contest-236	Q3	Minimum Sideway Jumps
 minimum-size-subarray-in-infinite-array	1914	2875	weekly-contest-365	Q3	Minimum Size Subarray in Infinite Array
 minimum-skips-to-arrive-at-meeting-on-time	2588	1883	weekly-contest-243	Q4	Minimum Skips to Arrive at Meeting On Time
@@ -1837,6 +1855,7 @@ minimum-space-wasted-from-packaging	2214	1889	weekly-contest-244	Q4	Minimum Spac
 minimum-speed-to-arrive-on-time	1676	1870	weekly-contest-242	Q2	Minimum Speed to Arrive on Time
 minimum-stability-factor-of-array	2410	3605	biweekly-contest-160	Q4	Minimum Stability Factor of Array
 minimum-steps-to-convert-string-with-operations	2493	3579	weekly-contest-453	Q4	Minimum Steps to Convert String with Operations
+minimum-steps-to-target-cell	1619	4135	weekly-contest-531	Q2	Minimum Steps to Target Cell
 minimum-string-length-after-balanced-removals	1327	3746	weekly-contest-476	Q2	Minimum String Length After Balanced Removals
 minimum-string-length-after-removing-substrings	1282	2696	weekly-contest-346	Q1	Minimum String Length After Removing Substrings
 minimum-subarray-length-with-distinct-sum-at-least-k	1505	3795	biweekly-contest-173	Q2	Minimum Subarray Length With Distinct Sum At Least K
@@ -2324,6 +2343,7 @@ sliding-subarray-beauty	1786	2653	weekly-contest-342	Q3	Sliding Subarray Beauty
 slowest-key	1315	1629	weekly-contest-212	Q1	Slowest Key
 smallest-absent-positive-greater-than-average	1306	3678	biweekly-contest-165	Q1	Smallest Absent Positive Greater Than Average
 smallest-all-ones-multiple	1593	3790	weekly-contest-482	Q3	Smallest All-Ones Multiple
+smallest-balanced-split-queries	1989	4142	weekly-contest-532	Q4	Smallest Balanced Split Queries
 smallest-common-region	1654	1257	biweekly-contest-13	Q2	Smallest Common Region
 smallest-divisible-digit-product-i	1235	3345	biweekly-contest-143	Q1	Smallest Divisible Digit Product I
 smallest-divisible-digit-product-ii	3101	3348	biweekly-contest-143	Q4	Smallest Divisible Digit Product II
@@ -2365,6 +2385,7 @@ solving-questions-with-brainpower	1709	2140	weekly-contest-276	Q3	Solving Questi
 sort-array-by-increasing-frequency	1430	1636	biweekly-contest-38	Q1	Sort Array by Increasing Frequency
 sort-array-by-parity	1178	905	weekly-contest-102	Q1	Sort Array By Parity
 sort-array-by-parity-ii	1174	922	weekly-contest-106	Q1	Sort Array By Parity II
+sort-array-using-prefix-reversals-ii	2103	4137	weekly-contest-531	Q4	Sort Array Using Prefix Reversals II
 sort-even-and-odd-indices-independently	1253	2164	weekly-contest-279	Q1	Sort Even and Odd Indices Independently
 sort-integers-by-binary-reflection	1364	3769	weekly-contest-479	Q1	Sort Integers by Binary Reflection
 sort-integers-by-the-number-of-1-bits	1258	1356	biweekly-contest-20	Q1	Sort Integers by The Number of 1 Bits
@@ -2541,6 +2562,7 @@ time-based-key-value-store	1575	981	weekly-contest-121	Q2	Time Based Key-Value S
 time-needed-to-buy-tickets	1325	2073	weekly-contest-267	Q1	Time Needed to Buy Tickets
 time-needed-to-inform-all-employees	1561	1376	weekly-contest-179	Q3	Time Needed to Inform All Employees
 time-needed-to-rearrange-a-binary-string	1481	2380	biweekly-contest-85	Q2	Time Needed to Rearrange a Binary String
+time-needed-to-receive-candy	1409	4130	biweekly-contest-197	Q1	Time Needed to Receive Candy
 time-taken-to-mark-all-nodes	2522	3241	biweekly-contest-136	Q4	Time Taken to Mark All Nodes
 time-to-cross-a-bridge	2589	2532	weekly-contest-327	Q4	Time to Cross a Bridge
 toeplitz-matrix	1249	766	weekly-contest-68	Q1	Toeplitz Matrix
@@ -2603,6 +2625,7 @@ valid-k-unique-subarrays-i	2314	4033	weekly-contest-516	Q4	Valid K-Unique Subarr
 valid-mountain-array	1208	941	weekly-contest-111	Q1	Valid Mountain Array
 valid-palindrome-iii	1754	1216	biweekly-contest-10	Q4	Valid Palindrome III
 valid-permutations-for-di-sequence	2433	903	weekly-contest-101	Q4	Valid Permutations for DI Sequence
+valid-prefix-sum-rearrangement	1866	4132	biweekly-contest-197	Q3	Valid Prefix Sum Rearrangement
 valid-subarrays-with-matching-sum-digits-i	1397	3969	weekly-contest-507	Q2	Valid Subarrays With Matching Sum Digits I
 valid-tic-tac-toe-state	1545	794	weekly-contest-74	Q1	Valid Tic-Tac-Toe State
 valid-word	1250	3136	weekly-contest-396	Q1	Valid Word
@@ -2627,6 +2650,7 @@ ways-to-express-an-integer-as-sum-of-powers	1818	2787	biweekly-contest-109	Q4	Wa
 ways-to-make-a-fair-array	1590	1664	weekly-contest-216	Q3	Ways to Make a Fair Array
 ways-to-split-array-into-good-subarrays	1598	2750	weekly-contest-351	Q3	Ways to Split Array Into Good Subarrays
 ways-to-split-array-into-three-subarrays	2079	1712	weekly-contest-222	Q3	Ways to Split Array Into Three Subarrays
+weighted-range-sum-queries	2020	4128	weekly-contest-530	Q4	Weighted Range Sum Queries
 weighted-sum-of-a-tree	1534	4015	weekly-contest-514	Q2	Weighted Sum of a Tree
 weighted-word-mapping	1241	3838	biweekly-contest-176	Q1	Weighted Word Mapping
 where-will-the-ball-fall	1765	1706	weekly-contest-221	Q3	Where Will the Ball Fall
