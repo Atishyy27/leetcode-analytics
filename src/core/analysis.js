@@ -258,45 +258,6 @@
   }
 
   /**
-   * What you have probably forgotten.
-   *
-   * There is no review history to work from, so this is not real spaced
-   * repetition: it is staleness weighted by how far above your own level the
-   * problem was. A 2100 you solved eight months ago is a different risk from a
-   * 1300 you solved eight months ago, because the 1300 you could re-derive.
-   *
-   * items: [{ slug, title, rating, solvedAt }] with solvedAt in epoch seconds.
-   */
-  function revisionQueue(items, nowSec, opts) {
-    const o = opts || {};
-    const minDays = typeof o.minDays === "number" ? o.minDays : 21;
-    const level = Number.isFinite(o.level) ? o.level : null;
-    const count = o.count || 10;
-
-    const out = [];
-    for (const it of items) {
-      if (!Number.isFinite(it.solvedAt) || !Number.isFinite(it.rating)) continue;
-      const days = (nowSec - it.solvedAt) / 86400;
-      if (days < minDays) continue;
-
-      // Above your level counts double, below it counts less. Clamped so one
-      // very old very hard problem cannot own the whole list.
-      const rel = level === null ? 1 : 1 + Math.max(-0.6, Math.min(1, (it.rating - level) / 400));
-      out.push({
-        slug: it.slug,
-        title: it.title,
-        rating: it.rating,
-        solvedAt: it.solvedAt,
-        days: days,
-        score: Math.log1p(days) * rel,
-      });
-    }
-
-    out.sort((a, b) => b.score - a.score);
-    return out.slice(0, count);
-  }
-
-  /**
    * Practice level against contest level.
    *
    * These measure different things and the gap is the interesting part: one is
@@ -343,7 +304,6 @@
     topicMatrix,
     weakTopics,
     recommend,
-    revisionQueue,
     calibration,
     slotCoverage,
   };

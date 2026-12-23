@@ -191,6 +191,7 @@ const VIEWS = [
       check(/recent submissions could not be read just now/.test(await panel(pg).innerText()), `[${t}] the overview says newer solves are not counted`);
       await pg.locator("#lca-panel .lca-tab", { hasText: "Recent" }).click();
       check(/Could not read the recent submissions/.test(await panel(pg).innerText()), `[${t}] the Recent tab says the read failed`);
+      check(/Due today/.test(await panel(pg).innerText()), `[${t}] and the revisit list is still there`);
       await ctx.close();
     }
 
@@ -277,6 +278,144 @@ const VIEWS = [
       check(calls2.filter((c) => c === "recentAcSubmissions").length === 1, `[${t}] the second view makes one recent-solves request`);
       check(/3 newer solves came from your recent submissions/.test(await panel(pg).innerText()), `[${t}] the panel says where the 3 came from`);
       await shot(panel(pg), `new-solves-${t}`);
+      await ctx.close();
+    }
+
+    // --- due today: what is on the card, one answer, and it stays answered ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: view.width, height: view.height } });
+      const pg = await ctx.newPage();
+      const errors = [];
+      pg.on("pageerror", (e) => errors.push(String(e)));
+      const rows = pg.locator("#lca-panel .lca-due-row");
+      const card = pg.locator("#lca-panel .lca-card", { hasText: "Due today" });
+      const openRecent = async (who) => {
+        await pg.goto(`${base}/u/${who || "mockuser"}/?s=ok&me=${who || "mockuser"}`);
+        await pg.locator("#lca-panel .lca-tab", { hasText: "Recent" }).click({ timeout: 25000 });
+      };
+      const titles = () => pg.locator("#lca-panel .lca-due-row .lca-reco-title").allInnerTexts();
+
+      await openRecent();
+      check((await titles()).join() === "Problem 90,Problem 40,Problem 5", `[${t}] three solves from a month ago are due, equally late, hardest first (${await titles()})`);
+      const first = await rows.first().innerText();
+      check(/1576/.test(first) && /seen 30 days ago/.test(first), `[${t}] a row has the rating and the days since it was seen (${first.replace(/\n/g, " ")})`);
+      check((await rows.first().locator("a").getAttribute("href")) === "https://leetcode.com/problems/p-090/", `[${t}] a row links to the problem`);
+      check(/No others waiting/.test(await card.innerText()), `[${t}] the card says nothing else is waiting`);
+      check(!/Probably forgotten/.test(await panel(pg).innerText()), `[${t}] the old card is gone`);
+      const spill = await pg.evaluate(() => [...document.querySelectorAll("#lca-panel, #lca-panel .lca-due-row, #lca-panel .lca-due-add")].filter((n) => n.scrollWidth > n.clientWidth + 2 || n.getBoundingClientRect().right > innerWidth).map((n) => n.className));
+      check(spill.length === 0, `[${t}] the card fits ${view.width} px (${spill})`);
+      await shot(panel(pg), `due-today-${t}`);
+
+      await rows.first().getByText("Still know it").click();
+      await pg.locator("#lca-panel .lca-due-note", { hasText: "Problem 90 comes back in 7 days." }).waitFor({ timeout: 5000 });
+      check((await titles()).join() === "Problem 40,Problem 5", `[${t}] Still know it takes the problem off the list`);
+      await openRecent();
+      check((await titles()).join() === "Problem 40,Problem 5", `[${t}] and it is still off after a reload`);
+      check(/The next one is due in 7 days/.test(await card.innerText()), `[${t}] the card says when the next one is due`);
+      const calls = await pg.evaluate(() => window.__calls.slice().sort().join());
+      check(calls === "globalData,recentAcSubmissions", `[${t}] the list costs no extra request (${calls})`);
+
+      await rows.first().getByText("Had to look it up").click();
+      await pg.locator("#lca-panel .lca-due-note", { hasText: "Problem 40 comes back in 3 days." }).waitFor({ timeout: 5000 });
+      check((await titles()).join() === "Problem 5", `[${t}] Had to look it up brings it back in 3 days`);
+
+      // An older solve, by name.
+      const input = pg.locator("#lca-panel .lca-input");
+      await input.fill("Problem 250");
+      await pg.getByText("Add to revisit").click();
+      await pg.locator("#lca-panel .lca-due-note.lca-error").waitFor({ timeout: 5000 });
+      check((await titles()).length === 1, `[${t}] a problem that is not solved cannot be added`);
+      await input.fill("Problem 7");
+      await pg.getByText("Add to revisit").click();
+      await pg.locator("#lca-panel .lca-due-note", { hasText: "Problem 7 added." }).waitFor({ timeout: 5000 });
+      const added = await rows.filter({ hasText: "Problem 7" }).innerText();
+      check(/solve date unknown/.test(added), `[${t}] an older solve is listed without a made-up date (${added.replace(/\n/g, " ")})`);
+      await shot(card, `due-answered-${t}`);
+
+      // Somebody else signs in, in the same browser.
+      await openRecent("seconduser");
+      check((await rows.count()) === 0, `[${t}] a second account does not see the first one's list`);
+      check(/Nothing here yet: a problem you solve comes back three days later/.test(await card.innerText()), `[${t}] an empty list says so in one sentence`);
+      await shot(card, `due-empty-${t}`);
+
+      // The options page button, run for real against the same storage.
+      const opt = await ctx.newPage();
+      await opt.addInitScript({ path: path.join(__dirname, "mock.js") });
+      await opt.goto(`${base}/options.html`);
+      await opt.locator("#clear").click();
+      await opt.locator("#msg", { hasText: "revisit list kept" }).waitFor({ timeout: 5000 });
+      const left = await opt.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("lca-mock-storage"))).sort().join());
+      check(/lca2:revisit:mockuser/.test(left) && !/universe/.test(left), `[${t}] clear cache keeps the revisit list and drops the rest (${left})`);
+      await opt.close();
+      await openRecent();
+      check((await titles()).sort().join() === "Problem 5,Problem 7", `[${t}] the first account's answers survive a cache clear`);
+
+      // Export, then import into a browser that has its own list.
+      await pg.locator("#lca-panel .lca-tab", { hasText: "Data" }).click();
+      const [file] = await Promise.all([pg.waitForEvent("download"), pg.getByText("Export JSON").click()]);
+      const saved = await file.path();
+      const exported = JSON.parse(fs.readFileSync(saved, "utf8"));
+      check(Object.keys(exported.revisit.p).sort().join() === "p-005,p-007,p-040,p-090", `[${t}] the JSON export holds the list (${Object.keys(exported.revisit.p)})`);
+      check(errors.length === 0, `[${t}] the whole run has no page errors ${errors.join("|")}`);
+
+      const other = await open(view, "ok");
+      const importNote = other.pg.locator("#lca-panel .lca-import-note");
+      await other.pg.locator("#lca-panel .lca-tab", { hasText: "Recent" }).click({ timeout: 25000 });
+      await other.pg.locator("#lca-panel .lca-due-row", { hasText: "Problem 5" }).getByText("Still know it").click();
+      await other.pg.locator("#lca-panel .lca-due-note", { hasText: "Problem 5 comes back" }).waitFor({ timeout: 5000 });
+      await other.pg.locator("#lca-panel .lca-tab", { hasText: "Data" }).click();
+      const pick = (name, text) => other.pg.locator("#lca-panel input[type=file]").setInputFiles({ name: name, mimeType: "application/json", buffer: Buffer.from(text) });
+      await pick("someone.json", JSON.stringify(Object.assign({}, exported, { user: "someoneelse" })));
+      await importNote.filter({ hasText: "belongs to someoneelse" }).waitFor({ timeout: 5000 });
+      check(true, `[${t}] another account's file is refused`);
+      await pick("mine.json", JSON.stringify(exported));
+      await importNote.filter({ hasText: "Read 4 problems, 1 of them new to your list." }).waitFor({ timeout: 5000 });
+      await other.pg.locator("#lca-panel .lca-tab", { hasText: "Recent" }).click();
+      const afterImport = await other.pg.locator("#lca-panel .lca-due-row .lca-reco-title").allInnerTexts();
+      check(afterImport.join() === "Problem 7", `[${t}] an import keeps this browser's answer and adds the file's (${afterImport})`);
+      await other.ctx.close();
+      await ctx.close();
+    }
+
+    // --- two tabs answer different problems at the same moment ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: view.width, height: view.height } });
+      const tabsOpen = [await ctx.newPage(), await ctx.newPage()];
+      for (const pg of tabsOpen) {
+        await pg.goto(`${base}/u/mockuser/?s=ok`);
+        await pg.locator("#lca-panel .lca-tab", { hasText: "Recent" }).click({ timeout: 25000 });
+      }
+      const say = (pg, title) => pg.locator("#lca-panel .lca-due-row", { hasText: title }).getByText("Still know it").click();
+      await Promise.all([say(tabsOpen[0], "Problem 5"), say(tabsOpen[1], "Problem 40")]);
+      for (const pg of tabsOpen) await pg.locator("#lca-panel .lca-due-note", { hasText: "comes back in 7 days" }).waitFor({ timeout: 5000 });
+      await tabsOpen[0].reload();
+      await tabsOpen[0].locator("#lca-panel .lca-tab", { hasText: "Recent" }).click({ timeout: 25000 });
+      const left = await tabsOpen[0].locator("#lca-panel .lca-due-row .lca-reco-title").allInnerTexts();
+      check(left.join() === "Problem 90", `[${t}] two tabs answering at once both count (${left})`);
+      await ctx.close();
+    }
+
+    // --- a saved list that cannot be read ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: view.width, height: view.height } });
+      const pg = await ctx.newPage();
+      await pg.addInitScript(() => {
+        if (!localStorage.getItem("lca-mock-storage")) localStorage.setItem("lca-mock-storage", JSON.stringify({ "lca2:revisit:mockuser": { v: "garbage", at: 1, exp: null } }));
+      });
+      await pg.goto(`${base}/u/mockuser/?s=ok`);
+      await pg.locator("#lca-panel .lca-tab", { hasText: "Recent" }).click({ timeout: 25000 });
+      check(/could not be read. It was set aside/.test(await panel(pg).innerText()), `[${t}] an unreadable list is admitted`);
+      check((await pg.locator("#lca-panel .lca-due-row").count()) === 3, `[${t}] and a new one starts from the latest solves`);
+      const kept = await pg.evaluate(() => JSON.parse(localStorage.getItem("lca-mock-storage"))["lca2:revisit:mockuser:unreadable"].v);
+      check(kept === "garbage", `[${t}] and the old one is kept (${kept})`);
+      await ctx.close();
+    }
+
+    // --- somebody else's profile has no list of yours on it ---
+    {
+      const { ctx, pg } = await open(view, "ok", "someoneelse");
+      await pg.locator("#lca-panel .lca-card").first().waitFor({ timeout: 25000 });
+      check(!/Due today/.test(await panel(pg).innerText()), `[${t}] another person's profile shows no Due today card`);
       await ctx.close();
     }
   }

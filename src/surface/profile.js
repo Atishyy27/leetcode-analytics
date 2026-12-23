@@ -280,8 +280,13 @@
     ]);
   }
 
+  /** Your own profile starts with what is due; the solves below are shown to anyone. */
   function recentTab(ctx) {
-    const { recent, summary } = ctx;
+    return el("div", {}, [ctx.revisit ? ctx.revisit.node : null, recentCard(ctx)]);
+  }
+
+  function recentCard(ctx) {
+    const { recent } = ctx;
     if (ctx.recentError) {
       return card("Recent solves", null, el("p", { class: "lca-note", text: `Could not read the recent submissions (${ctx.recentError}). Reload the page to try again.` }));
     }
@@ -294,31 +299,11 @@
     const from = new Date(Math.min.apply(null, times) * 1000).toISOString().slice(0, 10);
     const to = new Date(Math.max.apply(null, times) * 1000).toISOString().slice(0, 10);
 
-    const queue = LCA.analysis.revisionQueue(recent.items, Math.floor(Date.now() / 1000), {
-      level: summary ? summary.median : null,
-      count: 8,
-    });
-
-    const rows = queue.map((q) =>
-      el("div", { class: "lca-reco-row" }, [
-        el("span", { class: "lca-reco-rating", text: String(q.rating) }),
-        link("https://leetcode.com/problems/" + q.slug + "/", q.title, "lca-reco-title"),
-        el("span", { class: "lca-reco-tags", text: Math.round(q.days) + " days ago" }),
-      ])
+    return card(
+      "Recent accepted, by rating",
+      `One dot per solve. The line is a least-squares fit, not a path. ${recent.unmatched} recent solves had no community rating and are not plotted.`,
+      svgBox(LCA.svg.scatterOverTime(pts, { fromLabel: from, toLabel: to }))
     );
-
-    return el("div", {}, [
-      card(
-        "Recent accepted, by rating",
-        `One dot per solve. The line is a least-squares fit, not a path. ${recent.unmatched} recent solves had no community rating and are not plotted.`,
-        svgBox(LCA.svg.scatterOverTime(pts, { fromLabel: from, toLabel: to }))
-      ),
-      card(
-        "Probably forgotten",
-        "Old solves weighted by how far above your own median they were. This is staleness, not a review history: nothing here knows whether you actually revisited one.",
-        rows.length ? el("div", { class: "lca-reco" }, rows) : el("p", { class: "lca-note", text: "Nothing older than three weeks in the recent window." })
-      ),
-    ]);
   }
 
   function contestTab(ctx) {
@@ -351,6 +336,40 @@
       bytesLine.textContent = b === null ? "cache size unavailable" : `cache holds ${(b / 1024).toFixed(0)}K`;
     });
 
+    const said = el("p", { class: "lca-note lca-import-note", role: "status" });
+
+    async function exportJson() {
+      let list;
+      try {
+        list = await ctx.revisit.record();
+        said.textContent = "";
+      } catch (err) {
+        said.textContent = `Your revisit list could not be read (${err.message}), so it is not in the file.`;
+      }
+      download(
+        `leetcode-${me}-${new Date().toISOString().slice(0, 10)}.json`,
+        JSON.stringify({ user: me, snapshot: table.snapshot, generated: new Date().toISOString(), revisit: list, problems: ctx.universe }, null, 1),
+        "application/json"
+      );
+    }
+
+    const picker = el("input", {
+      type: "file",
+      accept: ".json,application/json",
+      hidden: "hidden",
+      onchange: async () => {
+        const file = picker.files[0];
+        if (!file) return;
+        try {
+          said.textContent = await ctx.revisit.importText(await file.text());
+        } catch (err) {
+          said.textContent = `That file could not be read (${err.message}).`;
+        }
+        // Or choosing the same file twice would not count as a change.
+        picker.value = "";
+      },
+    });
+
     return el("div", {}, [
       card(
         "Where these numbers come from",
@@ -365,27 +384,27 @@
       ),
       card(
         "Take it with you",
-        "Both run entirely in this tab. Nothing is uploaded anywhere.",
-        el("div", { class: "lca-row" }, [
-          el("button", {
-            class: "lca-btn",
-            type: "button",
-            text: "Export CSV",
-            onclick: () => download(`leetcode-${me}-${new Date().toISOString().slice(0, 10)}.csv`, LCA.join.toCsv(ctx.universe), "text/csv"),
-          }),
-          el("button", {
-            class: "lca-btn",
-            type: "button",
-            text: "Export JSON",
-            onclick: () =>
-              download(
-                `leetcode-${me}-${new Date().toISOString().slice(0, 10)}.json`,
-                JSON.stringify({ user: me, snapshot: table.snapshot, generated: new Date().toISOString(), problems: ctx.universe }, null, 1),
-                "application/json"
-              ),
-          }),
-          el("button", { class: "lca-btn", type: "button", text: "Re-sync now", onclick: () => rerun(true) }),
-          bytesLine,
+        "These run entirely in this tab. Nothing is uploaded anywhere. The JSON holds your revisit list too, and importing it adds to the list you have instead of replacing it.",
+        el("div", {}, [
+          el("div", { class: "lca-row" }, [
+            el("button", {
+              class: "lca-btn",
+              type: "button",
+              text: "Export CSV",
+              onclick: () => download(`leetcode-${me}-${new Date().toISOString().slice(0, 10)}.csv`, LCA.join.toCsv(ctx.universe), "text/csv"),
+            }),
+            el("button", {
+              class: "lca-btn",
+              type: "button",
+              text: "Export JSON",
+              onclick: exportJson,
+            }),
+            el("button", { class: "lca-btn", type: "button", text: "Import revisit list", onclick: () => picker.click() }),
+            el("button", { class: "lca-btn", type: "button", text: "Re-sync now", onclick: () => rerun(true) }),
+            bytesLine,
+            picker,
+          ]),
+          said,
         ])
       ),
     ]);
@@ -509,8 +528,11 @@
           await LCA.store.set("level", Math.round(crossover), LEVEL_TTL);
         }
 
+        const revisit = await LCA.revisitCard.open({ account: me, recent: recentRaw, rows: layered.rows, bySlug: table.bySlug });
+
         const ctx = {
           me: me,
+          revisit: revisit,
           universe: universe,
           joined: joined,
           summary: summary,

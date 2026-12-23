@@ -95,22 +95,6 @@ t.eq(A.recommend(uni2, { target: 1620, includePaid: true, count: 50 }).some((r) 
   "premium problems come back when they are asked for");
 t.eq(A.recommend(uni2, {}), [], "no target means no recommendations rather than a guess");
 
-// --- revisionQueue ----------------------------------------------------------
-const now = 1_760_000_000;
-const day = 86400;
-const q = A.revisionQueue(
-  [
-    { slug: "recent", title: "Recent", rating: 2000, solvedAt: now - 10 * day },
-    { slug: "mid", title: "Mid", rating: 1800, solvedAt: now - 30 * day },
-    { slug: "old-easy", title: "Old easy", rating: 1200, solvedAt: now - 100 * day },
-  ],
-  now,
-  { level: 1600, count: 10 }
-);
-t.eq(q.map((x) => x.slug), ["mid", "old-easy"], "anything solved inside the minimum window is left out, and the rest rank by staleness weighted by how hard it was for you");
-t.near(q[0].days, 30, 0.01, "the age is reported in days");
-t.eq(A.revisionQueue([{ slug: "x", rating: 1500, solvedAt: NaN }], now, {}), [], "an item with no date is skipped rather than treated as epoch zero");
-
 // --- calibration ------------------------------------------------------------
 t.eq(A.calibration(1900, 1500).gap, 400, "the gap is practice minus contest");
 t.ok(/time pressure/i.test(A.calibration(1900, 1500).reading), "a large positive gap reads as a time-pressure problem");

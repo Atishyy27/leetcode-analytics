@@ -6,6 +6,9 @@
  * is how an extension ends up confidently showing a count from three weeks ago.
  * So nothing goes in without a ttl, and get() returning null covers both
  * "never stored" and "too old" because the caller should treat them the same.
+ *
+ * Two things are not cache and are kept apart from it below: the settings, and
+ * the revisit list, which cannot be downloaded again from anywhere.
  */
 (function (root) {
   "use strict";
@@ -56,11 +59,16 @@
     return new Promise((resolve) => chrome.storage.local.remove([key(k)], () => resolve()));
   }
 
+  // options.js has the same rule for its "Clear cached data" button.
+  function isCache(fullKey) {
+    return fullKey.startsWith(PREFIX) && fullKey !== key(SETTINGS_KEY) && !fullKey.startsWith(key(REVISIT));
+  }
+
   function clearAll() {
     if (!has) return Promise.resolve(0);
     return new Promise((resolve) => {
       chrome.storage.local.get(null, (all) => {
-        const mine = Object.keys(all || {}).filter((k) => k.startsWith(PREFIX));
+        const mine = Object.keys(all || {}).filter(isCache);
         if (mine.length === 0) return resolve(0);
         chrome.storage.local.remove(mine, () => resolve(mine.length));
       });
@@ -102,5 +110,63 @@
     });
   }
 
-  LCA.store = { get, set, del, clearAll, bytes, getSettings, setSettings, DEFAULTS, PREFIX };
+  /**
+   * The revisit list: one record per account, no ttl.
+   *
+   * get() answers null when a read fails, which is right for a cache. Here it
+   * would mean writing an empty list over a full one, so this read rejects.
+   */
+  const REVISIT = "revisit:";
+
+  const revisitKey = (account) => REVISIT + String(account).toLowerCase();
+
+  function readRevisit(account) {
+    if (!has) return Promise.reject(new Error("no extension storage on this page"));
+    const k = key(revisitKey(account));
+    return new Promise((resolve, reject) => {
+      chrome.storage.local.get([k], (res) => {
+        if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
+        const box = res[k];
+        if (box === undefined || box === null) return resolve(null);
+        resolve(box.v === undefined ? box : box.v);
+      });
+    });
+  }
+
+  let lastTurn = Promise.resolve();
+
+  /**
+   * One read-change-write at a time. chrome.storage has no transactions, so
+   * without the lock two tabs read the same list and the slower one erases the
+   * other's answer. Where Web Locks are missing, this tab still queues behind
+   * itself.
+   */
+  function inTurn(name, fn) {
+    if (typeof navigator !== "undefined" && navigator.locks) return navigator.locks.request(name, fn);
+    const mine = lastTurn.then(fn);
+    lastTurn = mine.catch(() => {});
+    return mine;
+  }
+
+  /**
+   * change(raw) gets what is stored (null for nothing) and returns what to
+   * store, or undefined to leave it alone. Rejects when it could not be saved.
+   */
+  function updateRevisit(account, change) {
+    const k = revisitKey(account);
+    return inTurn(key(k), async () => {
+      const next = await change(await readRevisit(account));
+      if (next === undefined || (await set(k, next))) return;
+      // Most likely full. Everything else here can be downloaded again.
+      await clearAll();
+      if (!(await set(k, next))) throw new Error("the browser refused to store it");
+    });
+  }
+
+  /** Put a record we cannot read to one side, where nothing writes over it. */
+  function keepUnreadable(account, raw) {
+    return set(revisitKey(account) + ":unreadable", raw);
+  }
+
+  LCA.store = { get, set, del, clearAll, bytes, getSettings, setSettings, readRevisit, updateRevisit, keepUnreadable, DEFAULTS, PREFIX };
 })(typeof globalThis !== "undefined" ? globalThis : self);

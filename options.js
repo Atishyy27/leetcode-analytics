@@ -6,6 +6,7 @@
  */
 const PREFIX = "lca2:";
 const SETTINGS_KEY = PREFIX + "settings";
+const REVISIT = PREFIX + "revisit:";
 const UPSTREAM = { origins: ["https://raw.githubusercontent.com/*"] };
 
 const DEFAULTS = {
@@ -93,9 +94,9 @@ async function init() {
 
   $("clear").addEventListener("click", () => {
     chrome.storage.local.get(null, (all) => {
-      const keys = Object.keys(all || {}).filter((k) => k.startsWith(PREFIX) && k !== SETTINGS_KEY);
+      const keys = Object.keys(all || {}).filter((k) => k.startsWith(PREFIX) && k !== SETTINGS_KEY && !k.startsWith(REVISIT));
       chrome.storage.local.remove(keys, () => {
-        msg(`Cleared ${keys.length} item${keys.length === 1 ? "" : "s"}. Settings kept.`);
+        msg(`Cleared ${keys.length} item${keys.length === 1 ? "" : "s"}. Settings and your revisit list kept.`);
         showCache();
       });
     });
