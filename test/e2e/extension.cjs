@@ -156,6 +156,30 @@ function check(cond, what) {
   await pg.waitForTimeout(7000);
   check((await pg.locator("#lca-panel").count()) === 0, "leaving before the panel is placed leaves nothing behind");
 
+  // Settings, then a real uninstall. This goes last: nothing is left after it.
+  const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent("serviceworker", { timeout: 10000 }));
+  const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
+  await ctx.route("https://atishay.tech/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>goodbye</title>" }));
+  await pg.goto(new URL("/options.html", worker.url()).href);
+  check((await pg.locator("body").innerText()).includes("Version " + version), "settings shows the real version");
+  check(await pg.getByRole("link", { name: "Report a bug or a wrong rating" }).isVisible().catch(() => false), "settings has a link to report a bug");
+  fs.mkdirSync("shots", { recursive: true });
+  await pg.setViewportSize({ width: 390, height: 844 });
+  check(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "settings fits a narrow window");
+  await pg.screenshot({ path: "shots/settings-390.png", fullPage: true });
+  await pg.setViewportSize({ width: 1280, height: 900 });
+  await pg.screenshot({ path: "shots/settings-1280.png", fullPage: true });
+  await ctx.newPage(); // keeps the window open when the settings tab goes away
+  const want = "https://atishay.tech/goodbye/leetcode-analytics/?v=" + version;
+  await pg.evaluate(() => chrome.management.uninstallSelf({ showConfirmDialog: false })).catch(() => {});
+  let open = [];
+  for (let i = 0; i < 50 && !open.includes(want); i++) {
+    await new Promise((r) => setTimeout(r, 200));
+    open = ctx.pages().map((p) => p.url());
+  }
+  check(open.includes(want), "removing the extension opens the goodbye page with the version");
+  if (!open.includes(want)) console.log("      open tabs: " + open.join(", "));
+
   await ctx.close();
   console.log(`\n${failed.length === 0 ? "ALL PASS" : failed.length + " FAILED"}  ${passed} checks passed`);
   for (const f of failed) console.log("   -  " + f);

@@ -30,7 +30,10 @@ and whether that sits above or below your own level.
 
 ## What it costs you
 
-Nothing leaves your browser. There is no server, no analytics and no account.
+Your LeetCode data stays in your browser. The extension has no server, no
+analytics and no account. If you remove it, Chrome opens a page on atishay.tech
+that asks why. Its address carries the version number and nothing about you.
+That page counts visits and the reason you tap.
 
 A default install declares exactly one permission, `storage`. The rating
 dataset ships inside the extension, so a fresh install makes **zero**

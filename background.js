@@ -1,6 +1,6 @@
 /**
- * Service worker. Two jobs, both of them about keeping network out of the
- * content script.
+ * Service worker. Two jobs about keeping network out of the content script,
+ * and one line that tells Chrome which page to open after an uninstall.
  *
  * 1. Hand over the bundled rating table. The worker can read its own packaged
  *    files, so the table never has to become a web-accessible resource that
@@ -115,9 +115,16 @@ async function ratingsText(wantLive) {
 // not say better.
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 
-// Lets the test suite load convertUpstream without a browser. A service worker
-// has no `module`, so this line does nothing there.
-if (typeof module !== "undefined" && module.exports) module.exports = { convertUpstream };
+// Chrome opens this page after the extension is removed, to ask why. The
+// address carries the version and nothing about the user.
+function goodbyeUrl(version) {
+  return "https://atishay.tech/goodbye/leetcode-analytics/?v=" + encodeURIComponent(version);
+}
+chrome.runtime.setUninstallURL(goodbyeUrl(chrome.runtime.getManifest().version));
+
+// Lets the test suite load these without a browser. A service worker has no
+// `module`, so this line does nothing there.
+if (typeof module !== "undefined" && module.exports) module.exports = { convertUpstream, goodbyeUrl };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== "object") return;

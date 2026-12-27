@@ -22,8 +22,14 @@ T.eq(F.staleLine("", now), null, "no snapshot date gives no line");
 T.eq(F.staleLine("garbage", now), null, "an unreadable date gives no line");
 
 // --- convertUpstream --------------------------------------------------------
-global.chrome = { action: { onClicked: { addListener() {} } }, runtime: { onMessage: { addListener() {} } } };
+let uninstallUrl = null;
+const { version } = require("../manifest.json");
+global.chrome = {
+  action: { onClicked: { addListener() {} } },
+  runtime: { onMessage: { addListener() {} }, getManifest: () => ({ version }), setUninstallURL: (u) => { uninstallUrl = u; } },
+};
 const { convertUpstream } = require("../background.js");
+T.eq(uninstallUrl, "https://atishay.tech/goodbye/leetcode-analytics/?v=" + version, "the uninstall page gets the version and nothing else");
 
 const HEAD = ["Rating", "ID", "Title", "Title ZH", "Title Slug", "Contest Slug", "Problem Index"];
 function upstream(n, head) {

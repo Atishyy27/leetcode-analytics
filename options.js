@@ -52,6 +52,7 @@ function showCache() {
 }
 
 async function init() {
+  $("version").textContent = `Version ${chrome.runtime.getManifest().version}.`;
   const s = await load();
   for (const id of ["onProfile", "onProblem", "onProblemset", "liveRatings"]) {
     $(id).checked = !!s[id];
