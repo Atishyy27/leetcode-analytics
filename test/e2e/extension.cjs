@@ -166,9 +166,9 @@ function check(cond, what) {
   fs.mkdirSync("shots", { recursive: true });
   await pg.setViewportSize({ width: 390, height: 844 });
   check(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "settings fits a narrow window");
-  await pg.screenshot({ path: "shots/settings-390.png", fullPage: true });
+  await pg.screenshot({ path: `shots/settings-${version}-390.png`, fullPage: true });
   await pg.setViewportSize({ width: 1280, height: 900 });
-  await pg.screenshot({ path: "shots/settings-1280.png", fullPage: true });
+  await pg.screenshot({ path: `shots/settings-${version}-1280.png`, fullPage: true });
   await ctx.newPage(); // keeps the window open when the settings tab goes away
   const want = "https://atishay.tech/goodbye/leetcode-analytics/?v=" + version;
   await pg.evaluate(() => chrome.management.uninstallSelf({ showConfirmDialog: false })).catch(() => {});
