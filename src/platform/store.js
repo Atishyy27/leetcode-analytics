@@ -164,10 +164,25 @@
     });
   }
 
+  /**
+   * Whose list to show where there is no profile page to say so: the account
+   * seen last, or the list that changed last. null when there is none.
+   */
+  async function lastAccount() {
+    if (!has) return null;
+    const all = await new Promise((resolve) => chrome.storage.local.get(null, (res) => resolve(res || {})));
+    const start = key(REVISIT);
+    const lists = Object.keys(all).filter((k) => k.startsWith(start) && !k.endsWith(":unreadable"));
+    const me = all[key("me")] && all[key("me")].v;
+    if (me && lists.includes(key(revisitKey(me)))) return me;
+    lists.sort((a, b) => ((all[b] && all[b].at) || 0) - ((all[a] && all[a].at) || 0));
+    return lists.length ? lists[0].slice(start.length) : null;
+  }
+
   /** Put a record we cannot read to one side, where nothing writes over it. */
   function keepUnreadable(account, raw) {
     return set(revisitKey(account) + ":unreadable", raw);
   }
 
-  LCA.store = { get, set, del, clearAll, bytes, getSettings, setSettings, readRevisit, updateRevisit, keepUnreadable, DEFAULTS, PREFIX };
+  LCA.store = { get, set, del, clearAll, bytes, getSettings, setSettings, readRevisit, updateRevisit, lastAccount, keepUnreadable, DEFAULTS, PREFIX };
 })(typeof globalThis !== "undefined" ? globalThis : self);

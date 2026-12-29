@@ -36,6 +36,7 @@
 }
 
 .lca-panel.lca-dark,
+.lca-ask.lca-dark,
 .lca-chip.lca-dark {
   --lca-bg: #1a1a1a;
   --lca-card: #262626;
@@ -164,6 +165,17 @@
 .lca-kv-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; font-size: 12px; }
 .lca-kv-k { color: var(--lca-dim); }
 .lca-kv-v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+
+/* The question after an accepted solution */
+.lca-ask {
+  --lca-bg: #ffffff; --lca-line: #e3e6ea; --lca-fg: #1a1a1b; --lca-dim: #6b7280; --lca-accent: #f0a04b;
+  position: fixed; right: 16px; bottom: 16px; z-index: 2000; box-sizing: border-box; max-width: calc(100vw - 32px);
+  padding: 12px 14px; border: 1px solid var(--lca-line); border-radius: 10px;
+  background: var(--lca-bg); color: var(--lca-fg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; line-height: 1.5;
+}
+.lca-ask p { margin: 0; }
+.lca-ask .lca-row { margin-top: 8px; }
 
 /* The chip on a problem page */
 .lca-chip {

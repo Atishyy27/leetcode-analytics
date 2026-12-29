@@ -174,6 +174,29 @@
   }
 
   /**
+   * A solve that was accepted just now, and whether it took help. A new problem
+   * solved alone skips the first gap. One that was due counts as answered. One
+   * practised early waits its own gap again, counted from now: that gap has not
+   * been tested yet, so solving it twice in a week must not climb the ladder. Looking it up starts over.
+   */
+  function solved(state, solve, knewIt, day) {
+    const old = state.get(solve.slug);
+    const base = addSolves(state, [solve]);
+    if (old && isDue(old, day)) return answer(base, solve.slug, knewIt, day);
+    const e = base.get(solve.slug);
+    if (!e) return state;
+    const first = !old || (old.first === solve.solvedAt && old.rev === 0 && old.ok === 0);
+    const ok = knewIt ? (first ? 1 : e.ok) : 0;
+    return new Map(base).set(solve.slug, { first: e.first, seen: e.seen, rev: e.rev, ok: ok, due: day.now + gapDays(ok) * DAY });
+  }
+
+  /** The reader's own day around a Date, in epoch seconds. */
+  function dayOf(d) {
+    const midnight = (add) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime() / 1000);
+    return { now: Math.floor(d.getTime() / 1000), start: midnight(0), end: midnight(1) };
+  }
+
+  /**
    * Today's list. Most overdue first, measured against the problem's own gap:
    * two days late matters on a 3 day gap and not on a 150 day one. Whole days,
    * so problems equally late are ordered by rating, hardest first.
@@ -216,5 +239,5 @@
     };
   }
 
-  return { VERSION, DAY, STEPS, DAILY, gapDays, encode, decode, merge, addSolves, addByHand, saneAll, isDue, answer, plan };
+  return { VERSION, DAY, STEPS, DAILY, gapDays, encode, decode, merge, addSolves, addByHand, saneAll, isDue, answer, solved, dayOf, plan };
 });

@@ -10,11 +10,7 @@
   const LCA = (root.LCA = root.LCA || {});
   const { el, card, link, fmt } = LCA.ui;
 
-  function today() {
-    const d = new Date();
-    const midnight = (add) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime() / 1000);
-    return { now: Math.floor(d.getTime() / 1000), start: midnight(0), end: midnight(1) };
-  }
+  const today = () => LCA.revisit.dayOf(new Date());
 
   const inDays = (n) => (n <= 1 ? "tomorrow" : `in ${fmt(n)} days`);
 
@@ -25,11 +21,12 @@
   }
 
   /**
-   * opts: { account, recent, rows, bySlug, onDue }
+   * opts: { account, recent, rows, bySlug, onDue, about }
    *   recent  the twenty latest solves, already fetched for the panel
    *   rows    the whole problem list, for titles and for which are solved
    *   bySlug  the rating table
    *   onDue   told how many are due, now and after every change
+   *   about   the line under the title, where the usual one does not fit
    */
   async function open(opts) {
     const R = LCA.revisit;
@@ -80,7 +77,7 @@
     const foot = el("div", {});
     const node = card(
       "Due today",
-      "Solved problems come back after 3 days, then 7, 21, 60 and 150. One you had to look up starts again at 3. New ones are picked up from your twenty latest solves whenever you open this page.",
+      opts.about || "Solved problems come back after 3 days, then 7, 21, 60 and 150. One you had to look up starts again at 3. New ones are picked up from your twenty latest solves whenever you open this page.",
       el("div", {}, [box, noteLine, foot])
     );
 

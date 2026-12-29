@@ -24,7 +24,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : self, function () {
   "use strict";
 
-  const NEWS = "2.3";
+  const NEWS = "2.4";
   const ASK_AFTER_VISITS = 5;
   const ASK_AFTER_DAYS = 7;
   const SHOW_DAYS = 3;

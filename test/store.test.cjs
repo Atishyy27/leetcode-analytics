@@ -56,6 +56,16 @@ const caught = (p) => p.then(() => null, (e) => e.message);
   await S.updateRevisit("someone", () => undefined);
   t.eq(JSON.stringify(data), before, "undefined means leave it alone");
 
+  // whose list the toolbar shows
+  t.eq(await S.lastAccount(), "someone", "with one list, that one");
+  await S.updateRevisit("Second", () => ({ n: 1 }));
+  await S.set("me", "SomeOne");
+  t.eq(await S.lastAccount(), "SomeOne", "with two, the account seen last");
+  await S.set("me", "nolist");
+  t.ok(["someone", "second"].includes(await S.lastAccount()), "an account without a list is not chosen");
+  await S.del("me");
+  delete data["lca2:revisit:second"];
+
   // clear cache
   await S.setSettings({ bucket: 200 });
   await S.set("universe:someone", [1], 1000);

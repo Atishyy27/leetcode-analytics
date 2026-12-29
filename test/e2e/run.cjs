@@ -268,7 +268,7 @@ const VIEWS = [
       check((await updated.line.count()) === 0, `[${t}] and the news does not come back`);
       await updated.ctx.close();
 
-      const regular = { first: daysAgo(20), day: daysAgo(2), days: 6, news: "2.3" };
+      const regular = { first: daysAgo(20), day: daysAgo(2), days: 6, news: "2.4" };
       const asked = await seeded(regular, true);
       check(/Write a review/.test(await asked.line.innerText()) && /Report a problem/.test(await asked.line.innerText()), `[${t}] a regular is asked, with both answers side by side`);
       check(/chromewebstore\.google\.com\/detail\/leetcode-analytics\/pcgnpclciloahjpjhhmjbalpcdmlkpba/.test(await asked.line.locator("a").first().getAttribute("href")), `[${t}] the review link goes to the store page`);

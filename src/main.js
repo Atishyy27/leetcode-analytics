@@ -64,6 +64,7 @@
     const r = LCA.route.parse(location.pathname);
     const key = keyOf(r);
     if (LCA.ui.extensionGone()) {
+      LCA.solved.leave();
       const panel = document.getElementById(LCA.profile.PANEL_ID);
       if (key === lastKey) return LCA.profile.sayGone(panel);
       // On another page now, and nothing here can load for it.
@@ -73,6 +74,8 @@
       for (const node of [panel, chip]) if (node) node.remove();
       return;
     }
+    if (r.kind === "problem") LCA.solved.look(r.slug);
+    else LCA.solved.leave();
     if (key !== lastKey) {
       lastKey = key;
       seen = false;

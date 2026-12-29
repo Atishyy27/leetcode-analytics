@@ -178,7 +178,7 @@
     const line =
       got.show === "news"
         ? el("div", { class: "lca-row lca-about" }, [
-            el("span", { text: "New: problems you solved come back before you forget them." }),
+            el("span", { text: "New: problems you solved come back before you forget them. Today's are also on the toolbar icon." }),
             button("Show me", showRecent),
             button("Close"),
           ])
@@ -615,6 +615,12 @@
           // browser would be judged by the first one's level.
           await LCA.store.del("level");
         }
+
+        // For the toolbar list, which has no page to read either from.
+        const target = Math.round((crossover || summary.median || 1500) + settings.targetOffset);
+        const picks = LCA.analysis.recommend(universe, { target: target, weakTopics: weak, count: 12 });
+        await LCA.store.set("me", me);
+        await LCA.store.set("next", { account: me, picks: picks.map((p) => ({ slug: p.slug, title: p.title, rating: p.rating })) }, LEVEL_TTL);
 
         // The due count sits on the tab, or nobody would know there is a list.
         let due = 0;

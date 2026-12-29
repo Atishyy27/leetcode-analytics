@@ -1,6 +1,7 @@
 /**
- * Service worker. Two jobs about keeping network out of the content script,
- * and one line that tells Chrome which page to open after an uninstall.
+ * Service worker. Two jobs about keeping network out of the content script, the
+ * number on the toolbar icon, and one line that tells Chrome which page to open
+ * after an uninstall.
  *
  * 1. Hand over the bundled rating table. The worker can read its own packaged
  *    files, so the table never has to become a web-accessible resource that
@@ -110,10 +111,34 @@ async function ratingsText(wantLive) {
   }
 }
 
-// Clicking the toolbar icon opens the options page. There is no popup
-// because there is nothing a popup could say that the panel on the page does
-// not say better.
-chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+// The number on the toolbar icon: how many problems are due today. Counted when
+// the worker starts, when a list changes and when a LeetCode page loads. That
+// also covers a new day, without a timer and the permission one would need.
+if (typeof importScripts === "function") {
+  importScripts("src/core/revisit.js", "src/platform/store.js");
+
+  const showDue = async () => {
+    let due = 0;
+    try {
+      const account = await LCA.store.lastAccount();
+      const list = account ? LCA.revisit.decode(await LCA.store.readRevisit(account)).state : new Map();
+      due = LCA.revisit.plan(list, LCA.revisit.dayOf(new Date())).today.length;
+    } catch (err) {
+      console.warn("[LCA] due count:", err);
+    }
+    await chrome.action.setBadgeBackgroundColor({ color: "#f0a04b" });
+    await chrome.action.setBadgeText({ text: due ? String(due) : "" });
+  };
+  chrome.runtime.onStartup.addListener(showDue);
+  chrome.runtime.onInstalled.addListener(showDue);
+  chrome.storage.onChanged.addListener((changes) => {
+    if (Object.keys(changes).some((k) => k === "lca2:me" || k.startsWith("lca2:revisit:"))) showDue();
+  });
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg && msg.type === "LCA_RATINGS") showDue();
+  });
+  showDue();
+}
 
 // Chrome opens this page after the extension is removed, to ask why. The
 // address carries the version and nothing about the user.

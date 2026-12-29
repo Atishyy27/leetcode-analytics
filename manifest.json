@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LeetCode Rating Analytics",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Problem ratings on your LeetCode profile, problem pages and problem list: rating coverage, weak topics and what to solve next.",
   "icons": {
     "16": "icons/icon16.png",
@@ -37,6 +37,7 @@
         "src/surface/revisit.js",
         "src/surface/profile.js",
         "src/surface/problem.js",
+        "src/surface/solved.js",
         "src/surface/problemset.js",
         "src/main.js"
       ],
@@ -54,6 +55,7 @@
     "open_in_tab": true
   },
   "action": {
-    "default_title": "LeetCode Rating Analytics"
+    "default_title": "LeetCode Rating Analytics",
+    "default_popup": "popup.html"
   }
 }

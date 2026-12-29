@@ -35,7 +35,12 @@ add them. The list stays in this browser, one per account, survives "Clear
 cached data", and travels in the JSON export.
 
 **On a problem page.** A chip next to the difficulty: rating, contest, slot,
-and whether that sits above or below your own level.
+and whether that sits above or below your own level. After an accepted
+solution, one question: did you solve it yourself, or look it up? The answer
+puts the problem on your revisit list for 7 or 3 days from now.
+
+**On the toolbar icon.** The number of problems due today. Click it for the
+list and one new problem to try.
 
 **In the problem list.** The rating inline on every row, colour-banded.
 

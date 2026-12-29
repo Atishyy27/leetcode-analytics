@@ -25,7 +25,6 @@ T.eq(F.staleLine("garbage", now), null, "an unreadable date gives no line");
 let uninstallUrl = null;
 const { version } = require("../manifest.json");
 global.chrome = {
-  action: { onClicked: { addListener() {} } },
   runtime: { onMessage: { addListener() {} }, getManifest: () => ({ version }), setUninstallURL: (u) => { uninstallUrl = u; } },
 };
 const { convertUpstream } = require("../background.js");

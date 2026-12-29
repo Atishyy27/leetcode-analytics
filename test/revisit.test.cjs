@@ -151,4 +151,22 @@ t.ok(took < 500, `planning, storing and merging 2,000 problems is quick (${took}
 const size = JSON.stringify(R.encode(big)).length;
 t.ok(size < 250 * 1024, `and the record stays small (${Math.round(size / 1024)} KB)`);
 
+// --- the answer right after a solve ---
+{
+  const now = 1_800_000_000;
+  const day = { now: now, start: now - 3600, end: now + 3600 };
+  const s = { slug: "two-sum", solvedAt: now - 30 };
+  const gap = (state) => (state.get("two-sum").due - now) / R.DAY;
+  const alone = R.solved(new Map(), s, true, day);
+  t.eq([gap(alone), alone.get("two-sum").ok], [7, 1], "a new problem solved alone comes back in 7 days");
+  t.eq(gap(R.solved(new Map(), s, false, day)), 3, "one that was looked up comes back in 3");
+  t.eq(gap(R.solved(R.addSolves(new Map(), [s]), s, true, day)), 7, "also when the profile page had already listed it");
+  t.eq(gap(R.solved(alone, s, true, day)), 7, "answering twice for one solve changes nothing");
+  const known = (due, ok) => new Map([["two-sum", { first: now - 90 * R.DAY, seen: now - 30 * R.DAY, rev: now - 30 * R.DAY, ok: ok, due: due }]]);
+  t.eq(gap(R.solved(known(now - R.DAY, 2), s, true, day)), 60, "one that was due moves up a step");
+  t.eq(gap(R.solved(known(now + 40 * R.DAY, 3), s, true, day)), 60, "one practised early does not climb");
+  t.eq(gap(R.solved(known(now + 40 * R.DAY, 3), s, false, day)), 3, "one that had to be looked up starts over");
+  t.eq(R.plan(alone, day).answered, 0, "a new solve does not use up one of today's five");
+}
+
 process.exit(t.report("revisit") ? 1 : 0);

@@ -94,7 +94,7 @@ for (const f of srcFiles) {
 // not loaded by anything but is the first file a reader opens.
 for (const f of fs.readdirSync(ROOT)) {
   if (!f.endsWith(".js")) continue;
-  if (f === "background.js" || f === "options.js") continue;
+  if (["background.js", "options.js", "popup.js"].includes(f)) continue;
   check(`no stray script ${f}`, false, `${f} sits at the root and nothing loads it`);
 }
 
@@ -102,6 +102,7 @@ for (const f of fs.readdirSync(ROOT)) {
 const allJs = srcFiles.concat([
   path.join(ROOT, "background.js"),
   path.join(ROOT, "options.js"),
+  path.join(ROOT, "popup.js"),
 ]);
 for (const f of allJs) {
   try {
@@ -164,6 +165,12 @@ const leaked = selectors.filter((s) => !s.startsWith(".lca-") && !s.startsWith("
 check("every CSS rule is namespaced", leaked.length === 0,
   `these would style leetcode.com itself: ${leaked.slice(0, 5).join(" | ")}`);
 check("the stylesheet has rules at all", selectors.length > 40, `only ${selectors.length} selectors`);
+
+// --- toolbar list -----------------------------------------------------------
+const popupHtml = fs.readFileSync(path.join(ROOT, manifest.action.default_popup), "utf8");
+for (const m of popupHtml.matchAll(/(?:src|href)="([^"]+)"/g)) {
+  check(`popup.html file ${m[1]} exists`, fs.existsSync(path.join(ROOT, m[1])));
+}
 
 // --- options page -----------------------------------------------------------
 const optionsHtml = fs.readFileSync(path.join(ROOT, "options.html"), "utf8");

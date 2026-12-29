@@ -59,6 +59,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>stand-in</
   draw();
 </script></body></html>`;
 
+let justSolved = null;
 function answer(body) {
   const v = body.variables || {};
   if (body.operationName === "globalData") return { userStatus: { username: "mockuser", isSignedIn: true } };
@@ -70,7 +71,8 @@ function answer(body) {
   }
   if (body.operationName === "recentAcSubmissions") {
     const t = Math.floor(Date.now() / 1000) - 40 * 86400;
-    return { recentAcSubmissionList: rated.slice(0, 3).map((p, i) => ({ id: String(i), title: p.title, titleSlug: p.slug, timestamp: String(t - i * 3600) })) };
+    const fresh = justSolved ? [{ id: "99", title: justSolved.title, titleSlug: justSolved.slug, timestamp: String(Math.floor(Date.now() / 1000) - 5) }] : [];
+    return { recentAcSubmissionList: fresh.concat(rated.slice(0, 3).map((p, i) => ({ id: String(i), title: p.title, titleSlug: p.slug, timestamp: String(t - i * 3600) }))) };
   }
   if (body.operationName === "userContestRankingInfo") return { userContestRanking: null };
   return {};
@@ -155,6 +157,43 @@ function check(cond, what) {
   await pg.click("#list");
   await pg.waitForTimeout(7000);
   check((await pg.locator("#lca-panel").count()) === 0, "leaving before the panel is placed leaves nothing behind");
+
+  // After an accepted solution, and what the toolbar icon says about it.
+  const ask = pg.locator("#lca-ask");
+  const submit = (n) => pg.evaluate((id) => history.pushState({}, "", location.pathname.replace(/\/submissions.*/, "/") + "submissions/" + id + "/"), n);
+  await pg.click("#two");
+  await appears(chip(TWO));
+  await submit(1);
+  await pg.waitForTimeout(5000);
+  check((await ask.count()) === 0, "opening an old submission asks nothing");
+  justSolved = TWO;
+  await submit(2);
+  check(await appears(ask, 20000), "an accepted solution brings the question");
+  fs.mkdirSync("shots", { recursive: true });
+  await pg.screenshot({ path: "shots/solved-ask.png" });
+  await pg.getByText("Had to look it up").click().catch(() => {});
+  check(await appears(ask.getByText("It comes back in 3 days."), 5000), "and the answer says when it comes back");
+  check(await gone("#lca-ask") || (await pg.waitForTimeout(3000), await gone("#lca-ask")), "and then it goes away");
+
+  const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent("serviceworker", { timeout: 10000 }));
+  const badge = () => sw.evaluate(() => chrome.action.getBadgeText({}));
+  check((await badge()) === "3", `the toolbar icon says 3 are due (${await badge()})`);
+  const pop = await ctx.newPage();
+  await pop.setViewportSize({ width: 400, height: 580 });
+  await pop.goto(new URL("/popup.html", sw.url()).href);
+  const row = pop.locator(".lca-due-row", { has: pop.locator(".lca-btn") });
+  check(await appears(row, 10000), "the toolbar list opens");
+  check((await row.count()) === 3, "with the same 3 problems");
+  check(await pop.getByText("Try next").isVisible().catch(() => false), "and one new problem to try");
+  check(await pop.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "and nothing is cut off");
+  await pop.screenshot({ path: "shots/popup-light.png" });
+  await pop.emulateMedia({ colorScheme: "dark" });
+  await pop.waitForTimeout(200);
+  await pop.screenshot({ path: "shots/popup-dark.png" });
+  await row.first().getByText("Still know it").click().catch(() => {});
+  await pop.waitForTimeout(500);
+  check((await row.count()) === 2 && (await badge()) === "2", "an answer there takes it off the list and the icon");
+  await pop.close();
 
   // Settings, then a real uninstall. This goes last: nothing is left after it.
   const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent("serviceworker", { timeout: 10000 }));
