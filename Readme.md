@@ -20,8 +20,19 @@ rating am I".
 Also: a topic by rating-band grid, the topics you are behind on measured
 against your own coverage rather than against other people, contest slot
 coverage (Q1 through Q4, which separates "my topics are weak" from "I never
-finish a contest"), your recent solves plotted against time, a revision list,
-your contest rating next to your practice level, and CSV or JSON export.
+finish a contest"), your recent solves plotted against time, a short list of
+problems due for another look, your contest rating next to your practice
+level, and CSV or JSON export.
+
+**Due today.** A problem you solve comes back after 3 days. Say "Still know it"
+and it comes back after 7, then 21, 60 and 150. Say "Had to look it up" and it
+starts again at 3. At most five a day, most overdue first, and leaving one
+alone changes nothing. The gaps grow the way
+[SM-2](https://super-memory.org/english/ol/sm2.htm) grows them; the exact
+numbers are a choice. New solves come from the twenty latest that LeetCode
+returns with a date. Older solves have no date, so they are only added when you
+add them. The list stays in this browser, one per account, survives "Clear
+cached data", and travels in the JSON export.
 
 **On a problem page.** A chip next to the difficulty: rating, contest, slot,
 and whether that sits above or below your own level.

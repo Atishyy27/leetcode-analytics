@@ -11,9 +11,13 @@
 // The scenario comes from the query string:  ?s=ok | ok-stale | signedout |
 // error | neterr | flaky | slow | solve1 | solve2 | contesterr | recenterr |
 // unrated | resync-slow | resync-err   (the last two misbehave after the first sync)
+//
+// ?me=seconduser signs a different account in. It has no recent solves.
 (function () {
   "use strict";
-  const scenario = new URLSearchParams(location.search).get("s") || "ok";
+  const params = new URLSearchParams(location.search);
+  const scenario = params.get("s") || "ok";
+  const me = params.get("me") || "mockuser";
   const calls = [];
   window.__calls = calls;
 
@@ -120,7 +124,7 @@
       if (scenario === "neterr") throw new TypeError("Failed to fetch");
       if (scenario === "flaky" && identityCalls <= 4) return json(null, 500);
       if (scenario === "signedout") return json({ userStatus: { username: "", isSignedIn: false } });
-      return json({ userStatus: { username: "mockuser", isSignedIn: true } });
+      return json({ userStatus: { username: me, isSignedIn: true } });
     }
     if (op === "problemsetQuestionList") {
       listCalls += 1;
@@ -133,6 +137,7 @@
       if (scenario === "unrated") {
         return json({ recentAcSubmissionList: [1, 2, 3].map((i) => ({ id: String(i), title: "Classic " + i, titleSlug: "classic-" + i, timestamp: "1700000000" })) });
       }
+      if (body.variables.username === "seconduser") return json({ recentAcSubmissionList: [] });
       const now = Math.floor(Date.now() / 1000);
       const newer = scenario === "solve2" ? [101, 102, 103] : [];
       const seen = [5, 40, 90];

@@ -137,6 +137,24 @@
 }
 .lca-btn:hover { border-color: var(--lca-accent); }
 
+/* Due today */
+.lca-due-row {
+  display: grid; grid-template-columns: 48px 1fr auto auto; gap: 4px 10px; align-items: center;
+  padding: 7px 0; border-top: 1px solid var(--lca-line);
+}
+.lca-due-row:first-child { border-top: 0; }
+.lca-due-seen { font-size: 11px; color: var(--lca-dim); }
+.lca-due-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.lca-btn:disabled { opacity: 0.5; cursor: default; }
+.lca-due-note { margin-top: 10px; }
+.lca-due-note:empty { margin: 0; }
+.lca-due-add { margin-top: 12px; }
+.lca-input {
+  flex: 1 1 180px; min-width: 0; max-width: 320px; font: inherit; font-size: 12px;
+  padding: 4px 8px; border: 1px solid var(--lca-line); border-radius: 6px;
+  background: var(--lca-bg); color: var(--lca-fg);
+}
+
 /* Key-value block */
 .lca-kv { display: flex; flex-direction: column; gap: 5px; }
 .lca-kv-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; font-size: 12px; }
@@ -170,5 +188,7 @@
 @media (max-width: 700px) {
   .lca-reco-row { grid-template-columns: 44px 1fr; }
   .lca-reco-tags, .lca-reco-slot { display: none; }
+  .lca-due-row { grid-template-columns: 44px 1fr; }
+  .lca-due-seen, .lca-due-acts { grid-column: 2; }
   .lca-kv-row { grid-template-columns: 1fr; gap: 0; }
 }
