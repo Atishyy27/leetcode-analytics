@@ -40,7 +40,7 @@ function answer(b) {
   return {};
 }
 
-const LIST = rated.filter((p) => p.rating > 1300 && p.rating < 2300).sort((a, b) => dice("l" + a.slug) - dice("l" + b.slug)).slice(0, 8);
+const LIST = rated.filter((p) => p.rating > 1300 && p.rating < 2300).sort((a, b) => dice("l" + a.slug) - dice("l" + b.slug)).slice(0, 6);
 const ONE = rated.find((p) => p.slug === "find-minimum-diameter-after-merging-two-trees") || rated.find((p) => p.rating > 1850 && p.index === "Q3");
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const level = (r) => (r < 1400 ? ["Easy", "#1a9f86"] : r < 2100 ? ["Medium", "#c98500"] : ["Hard", "#d9363e"]);
@@ -57,9 +57,9 @@ const SHOTS = [
   { file: "2-topics", dark: true, url: "/u/sample/", tab: "topics", head: "Find the topics you are behind on" },
   { file: "3-next", dark: false, url: "/u/sample/", tab: "next", head: "Know what to solve next" },
   { file: "4-problem", dark: true, url: `/problems/${ONE.slug}/`, head: "Every problem shows its real rating",
-    body: `<div class="sheet" style="padding:64px"><h2 style="margin:0 0 28px;font-size:40px">${esc(`${ONE.id}. ${ONE.title}`)}</h2><div class="head" style="display:flex;align-items:center;gap:12px;font-size:20px;zoom:1.35"><div class="pill" style="color:${level(ONE.rating)[1]};font-size:14px">${level(ONE.rating)[0]}</div></div></div>`, wait: "#lca-chip" },
+    body: `<div class="sheet" style="padding:110px 64px"><h2 style="margin:0 0 44px;font-size:50px;line-height:1.15">${esc(`${ONE.id}. ${ONE.title}`)}</h2><div class="head" style="display:flex;align-items:center;gap:12px;font-size:20px;zoom:1.9"><div class="pill" style="color:${level(ONE.rating)[1]};font-size:14px">${level(ONE.rating)[0]}</div></div></div>`, wait: "#lca-chip" },
   { file: "5-list", dark: false, url: "/problemset/", head: "Ratings on the whole problem list",
-    body: `<div class="sheet">${LIST.map((p) => `<div class="row"><a class="row-link" href="/problems/${p.slug}/">${esc(`${p.id}. ${p.title}`)}</a><span style="color:${level(p.rating)[1]};width:90px">${level(p.rating)[0]}</span></div>`).join("")}</div>`, wait: ".lca-inline-rating" },
+    body: `<div class="sheet" style="zoom:1.35;padding:20px 36px">${LIST.map((p) => `<div class="row"><a class="row-link" href="/problems/${p.slug}/">${esc(`${p.id}. ${p.title}`)}</a><span style="color:${level(p.rating)[1]};width:90px">${level(p.rating)[0]}</span></div>`).join("")}</div>`, wait: ".lca-inline-rating" },
 ];
 
 (async () => {

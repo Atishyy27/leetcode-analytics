@@ -221,7 +221,7 @@
     return el("div", {}, [
       card(
         "Topic by rating band",
-        "Darker is a larger share of that topic solved in that band. Hollow means the band holds no problems with that tag.",
+        "A stronger colour is a larger share of that topic solved in that band. Hollow means the band holds no problems with that tag.",
         svgBox(LCA.svg.heatmap(matrix))
       ),
       card(
