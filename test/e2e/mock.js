@@ -53,6 +53,7 @@
       },
     },
     runtime: {
+      getManifest: () => ({ version: "0.0.0" }),
       lastError: undefined,
       sendMessage(msg, cb) {
         if (msg && msg.type === "LCA_RATINGS") {
