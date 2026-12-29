@@ -59,7 +59,7 @@
       recent: [],
       rows: rows,
       bySlug: table.bySlug,
-      about: "Solved these without help? If you had to look one up, it comes back in 3 days.",
+      about: "Could you solve these again without help? One you had to look up comes back in 3 days.",
     });
     panel.append(due.node);
     const next = await tryNext(account);

@@ -16,6 +16,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", ".."));
 const SITE = "https://leetcode.com";
+const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8")).version;
 
 // The shipped rating table is used as it is, so the slugs have to be real ones.
 const rated = fs
@@ -170,7 +171,7 @@ function check(cond, what) {
   await submit(2);
   check(await appears(ask, 20000), "an accepted solution brings the question");
   fs.mkdirSync("shots", { recursive: true });
-  await pg.screenshot({ path: "shots/solved-ask.png" });
+  await pg.screenshot({ path: `shots/solved-ask-${VERSION}.png` });
   await pg.getByText("Had to look it up").click().catch(() => {});
   check(await appears(ask.getByText("It comes back in 3 days."), 5000), "and the answer says when it comes back");
   check(await gone("#lca-ask") || (await pg.waitForTimeout(3000), await gone("#lca-ask")), "and then it goes away");

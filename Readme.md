@@ -1,9 +1,38 @@
 # LeetCode Rating Analytics
 
+A free Chrome extension that shows the contest rating of LeetCode problems, finds
+your weak topics, and brings solved problems back for revision with spaced
+repetition. It works on your profile, on problem pages and in the problem list.
+
+[Add to Chrome](https://chromewebstore.google.com/detail/leetcode-analytics/pcgnpclciloahjpjhhmjbalpcdmlkpba)
+(also works in Brave, Edge and other Chromium browsers)
+
 LeetCode tells you a problem is "Medium". The community rating dataset knows it
 was Q3 of weekly contest 106 and came out at 1711. This puts that number where
-you are already looking: on your profile, on every problem page, and on every
-row of the problem list.
+you are already looking.
+
+## Common questions
+
+**How do I see the rating of a LeetCode problem?** Install the extension and open
+the problem. The rating, the contest and the slot (Q1 to Q4) are next to the
+difficulty. Only problems from rated contests have one.
+
+**How do I know what rating of LeetCode problems I can solve?** Open your own
+profile. The Overview tab shows what share of each rating band you have solved,
+and where that drops below half.
+
+**How do I find my weak topics on LeetCode?** The Topics tab compares every topic
+with your own overall level, by rating.
+
+**How do I revise LeetCode problems so I do not forget them?** Solved problems come
+back after 3, 7, 21, 60 and 150 days, at most five a day. If you had to look one
+up, it starts again at 3.
+
+**Does it predict my rating after a contest?** No. It shows how hard problems were,
+not how your contest rating will change.
+
+**Is it free, and what happens to my data?** It is free and open source. Your
+LeetCode data stays in your browser.
 
 Version 2 is a rewrite. What it does that v1 did not, and why, is below.
 
