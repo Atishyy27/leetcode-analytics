@@ -226,6 +226,60 @@ const VIEWS = [
       await ctx.close();
     }
 
+    // --- the panel's own line: news after an update, a question later, once each ---
+    {
+      const seeded = async (notes, level) => {
+        const ctx = await browser.newContext({ viewport: { width: view.width, height: view.height } });
+        const pg = await ctx.newPage();
+        await pg.goto(`${base}/test/e2e/mock.js`);
+        await pg.evaluate(([n, l]) => {
+          const all = {};
+          if (n) all["lca2:about"] = { v: n, at: Date.now(), exp: null };
+          if (l) all["lca2:level"] = { v: 1700, at: Date.now(), exp: Date.now() + 1e9 };
+          localStorage.setItem("lca-mock-storage", JSON.stringify(all));
+        }, [notes, level]);
+        const view_ = async () => {
+          await pg.goto(`${base}/u/mockuser/?s=ok`);
+          await pg.locator("#lca-panel .lca-stat").first().waitFor({ timeout: 25000 });
+          await pg.waitForFunction(() => /"lca2:about"/.test(localStorage.getItem("lca-mock-storage")));
+          await pg.waitForTimeout(200);
+        };
+        await view_();
+        return { ctx, pg, again: view_, line: pg.locator("#lca-panel .lca-about") };
+      };
+      const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+
+      const fresh = await seeded(null, false);
+      check((await fresh.line.count()) === 0, `[${t}] a first install is told nothing about news or reviews`);
+      check(/^Recent \([1-5]\)$/.test((await fresh.pg.locator("#lca-panel .lca-tab", { hasText: "Recent" }).innerText()).trim()), `[${t}] the Recent tab says how many are due`);
+      await fresh.ctx.close();
+
+      const updated = await seeded(null, true);
+      check(/come back before you forget/.test(await updated.line.innerText()), `[${t}] an update says what is new`);
+      await shot(panel(updated.pg), `news-${t}`);
+      await updated.line.getByText("Show me").click();
+      check(await updated.pg.locator("#lca-panel .lca-due-row").first().isVisible(), `[${t}] Show me opens the list`);
+      const tab = updated.pg.locator("#lca-panel .lca-tab", { hasText: "Recent" });
+      const had = (await tab.innerText()).trim();
+      await updated.pg.locator("#lca-panel .lca-due-row").first().getByText("Still know it").click();
+      await updated.pg.waitForTimeout(300);
+      check((await tab.innerText()).trim() !== had, `[${t}] and an answer changes the count on the tab`);
+      await updated.again();
+      check((await updated.line.count()) === 0, `[${t}] and the news does not come back`);
+      await updated.ctx.close();
+
+      const regular = { first: daysAgo(20), day: daysAgo(2), days: 6, news: "2.3" };
+      const asked = await seeded(regular, true);
+      check(/Write a review/.test(await asked.line.innerText()) && /Report a problem/.test(await asked.line.innerText()), `[${t}] a regular is asked, with both answers side by side`);
+      check(/chromewebstore\.google\.com\/detail\/leetcode-analytics\/pcgnpclciloahjpjhhmjbalpcdmlkpba/.test(await asked.line.locator("a").first().getAttribute("href")), `[${t}] the review link goes to the store page`);
+      await shot(panel(asked.pg), `ask-${t}`);
+      await asked.line.getByText("No thanks").click();
+      await asked.pg.waitForTimeout(100);
+      await asked.again();
+      check((await asked.line.count()) === 0, `[${t}] No thanks is the last time it asks`);
+      await asked.ctx.close();
+    }
+
     // --- the extension is updated or removed while the page is open ---
     {
       const { ctx, pg } = await open(view, "ok");

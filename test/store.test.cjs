@@ -60,8 +60,9 @@ const caught = (p) => p.then(() => null, (e) => e.message);
   await S.setSettings({ bucket: 200 });
   await S.set("universe:someone", [1], 1000);
   await S.keepUnreadable("someone", "junk");
+  await S.set("about", { asked: true });
   await S.clearAll();
-  t.eq(Object.keys(data).sort(), ["lca2:revisit:someone", "lca2:revisit:someone:unreadable", "lca2:settings"], "a cache clear keeps the settings and the revisit list");
+  t.eq(Object.keys(data).sort(), ["lca2:about", "lca2:revisit:someone", "lca2:revisit:someone:unreadable", "lca2:settings"], "a cache clear keeps the settings and the revisit list");
 
   // full
   await S.set("universe:someone", [1], 1000);

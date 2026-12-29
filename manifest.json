@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LeetCode Rating Analytics",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Problem ratings on your LeetCode profile, problem pages and problem list: rating coverage, weak topics and what to solve next.",
   "icons": {
     "16": "icons/icon16.png",
@@ -28,6 +28,7 @@
         "src/core/freshen.js",
         "src/core/route.js",
         "src/core/revisit.js",
+        "src/core/notes.js",
         "src/platform/store.js",
         "src/platform/data.js",
         "src/platform/gql.js",

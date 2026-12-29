@@ -145,6 +145,53 @@
     return card(title, null, el("div", { class: "lca-row" }, [el("p", { class: "lca-note", text: text }), retryButton(onRetry)]));
   }
 
+  const STORE_PAGE = "https://chromewebstore.google.com/detail/leetcode-analytics/pcgnpclciloahjpjhhmjbalpcdmlkpba/reviews";
+  const ISSUES = "https://github.com/Atishyy27/leetcode-analytics/issues/new";
+
+  /** The one line the panel may add about itself. When and for how long: core/notes.js. */
+  async function aboutUs(body, hadOlder, showRecent) {
+    const now = new Date();
+    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+    const got = LCA.notes.open(((await LCA.store.get("about")) || {}).value, day, hadOlder);
+    await LCA.store.set("about", got.state);
+    if (!got.show) return;
+
+    const over = () => {
+      line.remove();
+      LCA.store.set("about", LCA.notes.close(got.state, got.show, day));
+    };
+    const button = (text, then) =>
+      el("button", {
+        class: "lca-btn",
+        type: "button",
+        text: text,
+        onclick: () => {
+          over();
+          if (then) then();
+        },
+      });
+    const goTo = (href, text) => {
+      const a = LCA.ui.link(href, text, "lca-btn");
+      a.addEventListener("click", over);
+      return a;
+    };
+    const line =
+      got.show === "news"
+        ? el("div", { class: "lca-row lca-about" }, [
+            el("span", { text: "New: problems you solved come back before you forget them." }),
+            button("Show me", showRecent),
+            button("Close"),
+          ])
+        : el("div", { class: "lca-row lca-about" }, [
+            el("span", { text: "Is this panel useful to you? A review helps other people find it." }),
+            goTo(STORE_PAGE, "Write a review"),
+            goTo(ISSUES, "Report a problem"),
+            button("No thanks"),
+          ]);
+    if (got.show === "news") body.prepend(line);
+    else body.appendChild(line);
+  }
+
   function retryButton(onRetry) {
     const btn = el("button", {
       class: "lca-btn",
@@ -555,6 +602,9 @@
         const matrix = LCA.analysis.topicMatrix(universe, settings.bucket);
         const slots = LCA.analysis.slotCoverage(universe);
 
+        // Every version so far has left this behind, so it tells an update from a first install.
+        const hadOlder = !!(await LCA.store.get("level"));
+
         // Hand the level to the problem-page chip. It runs on pages that have
         // no reason to sync the whole problem list, so without this it can
         // only say "1711" and not "1711, above where you are".
@@ -566,7 +616,22 @@
           await LCA.store.del("level");
         }
 
-        const revisit = await LCA.revisitCard.open({ account: me, recent: recentRaw, rows: layered.rows, bySlug: table.bySlug });
+        // The due count sits on the tab, or nobody would know there is a list.
+        let due = 0;
+        let recentButton = null;
+        const showDue = () => {
+          if (recentButton) recentButton.textContent = due ? `Recent (${due})` : "Recent";
+        };
+        const revisit = await LCA.revisitCard.open({
+          account: me,
+          recent: recentRaw,
+          rows: layered.rows,
+          bySlug: table.bySlug,
+          onDue: (n) => {
+            due = n;
+            showDue();
+          },
+        });
 
         const ctx = {
           me: me,
@@ -600,8 +665,12 @@
           { name: "contest", label: "Contest", build: () => contestTab(ctx) },
           { name: "data", label: "Data", build: () => dataTab(ctx, build) },
         ]);
+        recentButton = t.strip.querySelector('[data-tab="recent"]');
+        showDue();
         ui.body.appendChild(t.strip);
         ui.body.appendChild(t.body);
+        // Never worth losing the panel over.
+        await aboutUs(ui.body, hadOlder, () => t.show("recent")).catch((err) => console.warn("[LCA]", err));
       } catch (err) {
         if (err && err.name === "AbortError") return;
         console.error("[LCA]", err);

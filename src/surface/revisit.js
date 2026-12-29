@@ -25,10 +25,11 @@
   }
 
   /**
-   * opts: { account, recent, rows, bySlug }
+   * opts: { account, recent, rows, bySlug, onDue }
    *   recent  the twenty latest solves, already fetched for the panel
    *   rows    the whole problem list, for titles and for which are solved
    *   bySlug  the rating table
+   *   onDue   told how many are due, now and after every change
    */
   async function open(opts) {
     const R = LCA.revisit;
@@ -173,6 +174,7 @@
 
     function paint(typed) {
       const plan = R.plan(state, today(), ratingOf);
+      if (opts.onDue) opts.onDue(plan.today.length);
       let empty = null;
       if (plan.total === 0) empty = "Nothing here yet: a problem you solve comes back three days later.";
       else if (plan.today.length === 0) empty = plan.waiting ? "That is all for today." : "Nothing is due today.";

@@ -136,6 +136,10 @@
   background: var(--lca-bg); color: var(--lca-fg);
 }
 .lca-btn:hover { border-color: var(--lca-accent); }
+.lca-link.lca-btn { color: var(--lca-fg); text-decoration: none; }
+
+/* The panel's own line: what is new, or a request for a review */
+.lca-about { padding: 10px 0; font-size: 12.5px; color: var(--lca-dim); }
 
 /* Due today */
 .lca-due-row {

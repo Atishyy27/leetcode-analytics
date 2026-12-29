@@ -95,7 +95,7 @@ async function init() {
 
   $("clear").addEventListener("click", () => {
     chrome.storage.local.get(null, (all) => {
-      const keys = Object.keys(all || {}).filter((k) => k.startsWith(PREFIX) && k !== SETTINGS_KEY && !k.startsWith(REVISIT));
+      const keys = Object.keys(all || {}).filter((k) => k.startsWith(PREFIX) && k !== SETTINGS_KEY && k !== PREFIX + "about" && !k.startsWith(REVISIT));
       chrome.storage.local.remove(keys, () => {
         msg(`Cleared ${keys.length} item${keys.length === 1 ? "" : "s"}. Settings and your revisit list kept.`);
         showCache();

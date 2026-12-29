@@ -7,8 +7,9 @@
  * So nothing goes in without a ttl, and get() returning null covers both
  * "never stored" and "too old" because the caller should treat them the same.
  *
- * Two things are not cache and are kept apart from it below: the settings, and
- * the revisit list, which cannot be downloaded again from anywhere.
+ * Three things are not cache and are kept apart from it below: the settings,
+ * the revisit list, which cannot be downloaded again from anywhere, and the
+ * record of what the panel already said about itself ("about").
  */
 (function (root) {
   "use strict";
@@ -61,7 +62,7 @@
 
   // options.js has the same rule for its "Clear cached data" button.
   function isCache(fullKey) {
-    return fullKey.startsWith(PREFIX) && fullKey !== key(SETTINGS_KEY) && !fullKey.startsWith(key(REVISIT));
+    return fullKey.startsWith(PREFIX) && fullKey !== key(SETTINGS_KEY) && fullKey !== key("about") && !fullKey.startsWith(key(REVISIT));
   }
 
   function clearAll() {
