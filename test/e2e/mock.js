@@ -53,6 +53,7 @@
       },
     },
     runtime: {
+      id: "mock",
       getManifest: () => ({ version: "0.0.0" }),
       lastError: undefined,
       sendMessage(msg, cb) {

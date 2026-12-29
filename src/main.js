@@ -63,6 +63,16 @@
   function look() {
     const r = LCA.route.parse(location.pathname);
     const key = keyOf(r);
+    if (LCA.ui.extensionGone()) {
+      const panel = document.getElementById(LCA.profile.PANEL_ID);
+      if (key === lastKey) return LCA.profile.sayGone(panel);
+      // On another page now, and nothing here can load for it.
+      clearInterval(timer);
+      LCA.problemset.stop();
+      const chip = document.getElementById(LCA.problem.CHIP_ID);
+      for (const node of [panel, chip]) if (node) node.remove();
+      return;
+    }
     if (key !== lastKey) {
       lastKey = key;
       seen = false;
@@ -84,6 +94,6 @@
   }
 
   window.addEventListener("popstate", () => setTimeout(look, 0));
-  setInterval(look, LOOK_EVERY_MS);
+  const timer = setInterval(look, LOOK_EVERY_MS);
   look();
 })(typeof globalThis !== "undefined" ? globalThis : self);

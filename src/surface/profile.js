@@ -117,12 +117,27 @@
       },
       done: () => status.remove(),
       fail: (msg, onRetry) => {
+        if (LCA.ui.extensionGone()) return sayGone(panel);
         status.textContent = "";
         status.appendChild(el("p", { class: "lca-error", text: msg }));
         status.appendChild(retryButton(onRetry));
         showStatus();
       },
     };
+  }
+
+  /** The numbers already on screen stay; one line says why the buttons stopped. */
+  function sayGone(panel) {
+    if (!panel) return;
+    // A load that was under way would otherwise spin for ever.
+    const status = panel.querySelector(".lca-status:not(.lca-gone)");
+    if (status) status.remove();
+    if (panel.querySelector(".lca-gone")) return;
+    const line = el("div", { class: "lca-status lca-gone", role: "status" }, [
+      el("span", { text: "Rating Analytics was updated or removed. Reload the page to carry on." }),
+      el("button", { class: "lca-btn", type: "button", text: "Reload page", onclick: () => location.reload() }),
+    ]);
+    panel.insertBefore(line, panel.querySelector(".lca-body"));
   }
 
   /** A card for a part that could not be read, next to parts that could. */
@@ -622,5 +637,5 @@
     return value;
   }
 
-  LCA.profile = { run: run, PANEL_ID: PANEL_ID };
+  LCA.profile = { sayGone, run: run, PANEL_ID: PANEL_ID };
 })(typeof globalThis !== "undefined" ? globalThis : self);

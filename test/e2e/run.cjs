@@ -226,6 +226,34 @@ const VIEWS = [
       await ctx.close();
     }
 
+    // --- the extension is updated or removed while the page is open ---
+    {
+      const { ctx, pg } = await open(view, "ok");
+      await pg.locator("#lca-panel .lca-tab").first().waitFor({ timeout: 25000 });
+      const before = await pg.locator("#lca-panel .lca-stat").first().innerText();
+      await pg.evaluate(() => {
+        const dead = () => { throw new Error("Extension context invalidated."); };
+        delete chrome.runtime.id;
+        chrome.runtime.sendMessage = dead;
+        for (const k of Object.keys(chrome.storage.local)) chrome.storage.local[k] = dead;
+      });
+      const gone = pg.locator("#lca-panel .lca-gone");
+      await gone.waitFor({ timeout: 5000 });
+      check(/updated or removed/.test(await gone.innerText()), `[${t}] a removed extension says so in plain words`);
+      check((await pg.locator("#lca-panel .lca-stat").first().innerText()) === before, `[${t}] and the numbers stay on screen`);
+      await shot(pg.locator("#lca-panel"), `gone-${t}`);
+      await pg.locator("#lca-panel .lca-tab", { hasText: "Data" }).click();
+      await pg.locator("#lca-panel button", { hasText: "Re-sync now" }).click();
+      await pg.waitForTimeout(1500);
+      const said = await panel(pg).innerText();
+      check(!/invalidated/.test(said) && !/Retry/.test(said) && (await pg.locator("#lca-panel .lca-spinner").count()) === 0, `[${t}] no raw error and no Retry that cannot work`);
+      check((await gone.count()) === 1, `[${t}] and the line is there once`);
+      await gone.locator("button").click();
+      await pg.locator("#lca-panel .lca-stat").first().waitFor({ timeout: 25000 });
+      check((await gone.count()) === 0, `[${t}] Reload page brings the panel back`);
+      await ctx.close();
+    }
+
     // --- the profile column is drawn after the extension starts ---
     {
       const { ctx, pg } = await open(view, "ok&col=late");

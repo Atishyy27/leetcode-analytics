@@ -170,5 +170,18 @@
     return Number.isFinite(x) ? Math.round(x * 100) + "%" : "—";
   }
 
-  LCA.ui = { el, card, stat, svgBox, link, waitForAnchor, tabs, download, fmt, pct };
+  /**
+   * True once Chrome has updated, removed or switched off the extension while
+   * this page stayed open. The page keeps the old script, but every chrome.*
+   * call from it fails until a reload, so trying again can never work.
+   */
+  function extensionGone() {
+    try {
+      return !chrome.runtime.id;
+    } catch (err) {
+      return true;
+    }
+  }
+
+  LCA.ui = { extensionGone, el, card, stat, svgBox, link, waitForAnchor, tabs, download, fmt, pct };
 })(typeof globalThis !== "undefined" ? globalThis : self);
