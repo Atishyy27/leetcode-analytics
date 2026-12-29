@@ -55,7 +55,7 @@ const PROFILE = '<div class="column lc-lg:max-w-[1160px]" style="width:1160px"><
 const SHOTS = [
   { file: "1-coverage", dark: false, url: "/u/sample/", tab: "overview", head: "See which ratings you have really covered" },
   { file: "2-topics", dark: true, url: "/u/sample/", tab: "topics", head: "Find the topics you are behind on" },
-  { file: "3-next", dark: false, url: "/u/sample/", tab: "next", head: "Know what to solve next" },
+  { file: "3-revisit", dark: false, url: "/u/sample/", tab: "recent", head: "Revisit a problem before you forget it" },
   { file: "4-problem", dark: true, url: `/problems/${ONE.slug}/`, head: "Every problem shows its real rating",
     body: `<div class="sheet" style="padding:110px 64px"><h2 style="margin:0 0 44px;font-size:50px;line-height:1.15">${esc(`${ONE.id}. ${ONE.title}`)}</h2><div class="head" style="display:flex;align-items:center;gap:12px;font-size:20px;zoom:1.9"><div class="pill" style="color:${level(ONE.rating)[1]};font-size:14px">${level(ONE.rating)[0]}</div></div></div>`, wait: "#lca-chip" },
   { file: "5-list", dark: false, url: "/problemset/", head: "Ratings on the whole problem list",
@@ -82,7 +82,7 @@ const SHOTS = [
     now_ = s;
     await pg.goto(SITE + s.url);
     const ok = await pg.locator(s.wait || "#lca-panel .lca-tab").first().waitFor({ timeout: 30000 }).then(() => true, () => false);
-    if (s.tab) await pg.locator("#lca-panel .lca-tab", { hasText: { overview: "Overview", topics: "Topics", next: "Next up" }[s.tab] }).click().catch(() => {});
+    if (s.tab) await pg.locator("#lca-panel .lca-tab", { hasText: { overview: "Overview", topics: "Topics", next: "Next up", recent: "Recent" }[s.tab] }).click().catch(() => {});
     await pg.waitForTimeout(700);
     await pg.screenshot({ path: path.join(OUT, s.file + ".png") });
     console.log((ok ? "PASS  " : "FAIL  ") + s.file);

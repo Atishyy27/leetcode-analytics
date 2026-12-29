@@ -53,7 +53,8 @@
         await LCA.store.updateRevisit(opts.account, async (raw) => {
           const got = R.decode(raw);
           if (got.unreadable) {
-            await LCA.store.keepUnreadable(opts.account, raw);
+            // Writing a new list over one that could not be set aside would lose it.
+            if ((await LCA.store.keepUnreadable(opts.account, raw)) === false) throw new Error("the old list could not be set aside");
             note = "Your saved revisit list could not be read. It was set aside, and a new list starts from your latest solves.";
             bad = true;
           }
@@ -74,11 +75,11 @@
     // The note is one element for the life of the card, or a screen reader
     // would never hear it change.
     const box = el("div", {});
-    const noteLine = el("p", { role: "status" });
+    const noteLine = el("p", { role: "status", tabindex: "-1" });
     const foot = el("div", {});
     const node = card(
       "Due today",
-      "Solved problems come back after 3 days, then 7, 21, 60 and 150. One you had to look up starts again at 3.",
+      "Solved problems come back after 3 days, then 7, 21, 60 and 150. One you had to look up starts again at 3. New ones are picked up from your twenty latest solves whenever you open this page.",
       el("div", {}, [box, noteLine, foot])
     );
 
@@ -90,7 +91,10 @@
       const saved = await change((s) => R.answer(s, p.slug, knewIt, day));
       const e = state.get(p.slug);
       if (saved && !bad && e) note = `${titleOf(p.slug)} comes back ${inDays(Math.ceil((e.due - day.now) / R.DAY))}.`;
+      const inHere = box.contains(document.activeElement) || document.activeElement === document.body;
       paint();
+      // The pressed button is gone. Without this a keyboard starts over from the top of LeetCode.
+      if (inHere) (box.querySelector("button") || noteLine).focus({ preventScroll: true });
     }
 
     function row(p) {
@@ -157,6 +161,8 @@
           note = `${hit.title} added${shown ? "." : ", behind the ones already waiting."}`;
         }
         paint();
+        const again = foot.querySelector(".lca-input");
+        if (again) again.focus({ preventScroll: true });
       };
       return el("form", { class: "lca-row lca-due-add", onsubmit: add }, [
         input,

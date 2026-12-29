@@ -319,6 +319,7 @@ const VIEWS = [
       await rows.first().getByText("Still know it").click();
       await pg.locator("#lca-panel .lca-due-note", { hasText: "Problem 90 comes back in 7 days." }).waitFor({ timeout: 5000 });
       check((await titles()).join() === "Problem 40,Problem 5", `[${t}] Still know it takes the problem off the list`);
+      check(await pg.evaluate(() => { const a = document.activeElement; return a.matches(".lca-due-row button") && /Problem 40/.test(a.getAttribute("aria-label")); }), `[${t}] and the keyboard is on the next problem`);
       await openRecent();
       check((await titles()).join() === "Problem 40,Problem 5", `[${t}] and it is still off after a reload`);
       check(/The next one is due in 7 days/.test(await card.innerText()), `[${t}] the card says when the next one is due`);
