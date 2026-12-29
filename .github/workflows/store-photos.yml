@@ -1,0 +1,27 @@
+name: store photos
+
+# Takes the Chrome Web Store photos from the real extension. Uploads nothing to the store.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["review/*store-photos*"]
+
+permissions:
+  contents: read
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node test/e2e/store-shots.cjs store
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store
+          path: store
