@@ -226,7 +226,7 @@
   }
 
   function overviewTab(ctx) {
-    const { joined, curve, crossover, summary, slots, table, universeAt, recentAdded, maybeMore, recentError } = ctx;
+    const { joined, curve, crossover, summary, slots, table, universeAt, recentAdded, maybeMore, recentError, me, contest } = ctx;
     const stale = LCA.freshen.staleLine(table.snapshot, Date.now(), table.note);
     let newer = "";
     if (recentError) {
@@ -251,8 +251,19 @@
       title: `${s.slot}: solved ${s.solved} of ${s.total}`,
     }));
 
+    const share = LCA.card.button(() => ({
+      me: me,
+      crossover: crossover,
+      ratedSolved: joined.ratedSolved,
+      ratedTotal: joined.ratedTotal,
+      hardest: summary.max,
+      contest: contest && contest.rating,
+      curve: curve,
+    }));
+
     return el("div", {}, [
       tiles,
+      share,
       card(
         "Coverage by rating band",
         "Bars are how many you solved. The line is what share of that band exists and is done.",

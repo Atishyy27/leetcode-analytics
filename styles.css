@@ -137,6 +137,7 @@
   background: var(--lca-bg); color: var(--lca-fg);
 }
 .lca-btn:hover { border-color: var(--lca-accent); }
+.lca-share { margin: -4px 0 16px; }
 .lca-link.lca-btn { color: var(--lca-fg); text-decoration: none; }
 
 /* The panel's own line: what is new, or a request for a review */

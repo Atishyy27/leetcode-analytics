@@ -347,6 +347,16 @@ const VIEWS = [
       const tiles = await pg.locator("#lca-panel .lca-stat").first().innerText();
       check(/100/.test(tiles), `[${t}] first read counts 100 rated solves (${tiles.replace(/\n/g, " ")})`);
       await shot(panel(pg), `overview-fresh-${t}`);
+
+      // The share picture: a real PNG at 1200 x 630, made in the page.
+      const [file] = await Promise.all([pg.waitForEvent("download"), pg.getByText("Save as image").click()]);
+      const png = fs.readFileSync(await file.path());
+      const ok = png.slice(1, 4).toString() === "PNG" && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630;
+      check(ok, `[${t}] Save as image gives a 1200 x 630 picture (${png.length} bytes)`);
+      check(/^leetcode-mockuser-\d{4}-\d{2}-\d{2}\.png$/.test(file.suggestedFilename()), `[${t}] named after the account and the day (${file.suggestedFilename()})`);
+      check(/Saved/.test(await panel(pg).innerText()), `[${t}] and the panel says it is saved`);
+      fs.mkdirSync(OUT, { recursive: true });
+      fs.writeFileSync(path.join(OUT, `share-card-${t}.png`), png);
       await ctx.close();
     }
 

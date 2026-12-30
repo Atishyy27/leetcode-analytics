@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LeetCode Rating Analytics: Problem Ratings & Revision",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "See the contest rating of LeetCode problems, find your weak topics, and revise solved problems with spaced repetition.",
   "icons": {
     "16": "icons/icon16.png",
@@ -35,6 +35,7 @@
         "src/platform/theme.js",
         "src/platform/ui.js",
         "src/surface/revisit.js",
+        "src/surface/card.js",
         "src/surface/profile.js",
         "src/surface/problem.js",
         "src/surface/solved.js",
