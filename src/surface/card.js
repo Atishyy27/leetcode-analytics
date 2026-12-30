@@ -82,7 +82,7 @@
     g.fillStyle = C.line;
     g.fillRect(64, 540, W - 128, 1);
     text("Made with LeetCode Rating Analytics, a free Chrome extension", 64, 584, 20, C.dim, 400);
-    text("problem ratings · weak topics · revision", W - 64, 584, 20, C.dim, 400, "right");
+    text("ratings, weak topics, revision", W - 64, 584, 20, C.dim, 400, "right");
 
     return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("the picture could not be made"))), "image/png"));
   }
